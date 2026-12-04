@@ -35,3 +35,32 @@ def test_validate_trump_delegates_and_still_fails_open(monkeypatch):
     from radar.sentiment import validate_trump_tickers
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     assert validate_trump_tickers("x", [dict(ticker="DJT", name="Trump Media")]) == {"DJT"}
+
+
+def test_billing_failure_stops_requests_until_next_run(monkeypatch):
+    import openai
+    import httpx
+    from unittest.mock import Mock
+    from radar import degrade
+    from radar.sentiment import daily_read, recommend_buys, summarize
+
+    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test')
+    client = Mock()
+    monkeypatch.setattr(openai, 'OpenAI', lambda **kwargs: client)
+    request = httpx.Request('POST', 'https://api.deepseek.com/chat/completions')
+    reply = Mock()
+    reply.choices = [Mock()]
+    reply.choices[0].message.content = 'Company earnings increased.'
+    create = client.chat.completions.create
+    create.side_effect = [openai.APIStatusError('Insufficient Balance', body=None,
+                          response=httpx.Response(402, request=request)), reply]
+    degrade.reset()
+    assert summarize('AAA', ['Earnings increased'], 'stocks') == ''
+    assert daily_read([dict(ticker='AAA')]) == {}
+    assert recommend_buys([dict(ticker='AAA')]) == []
+    assert create.call_count == 1
+    assert len(degrade.events()) == 1 and '402' in degrade.events()[0]['reason']
+    degrade.reset()
+    assert summarize('AAA', ['Earnings increased'], 'stocks') == 'Company earnings increased.'
+    assert create.call_args.kwargs['model'] == 'deepseek-flash'
+    assert create.call_args.kwargs['extra_body'] == {'thinking': {'type': 'disabled'}}

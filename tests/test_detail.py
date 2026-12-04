@@ -79,3 +79,18 @@ def test_detail_blob_has_name_and_about():
     d = blob["HPE"]
     assert d["name"] == "Hewlett Packard Enterprise"
     assert d["about"].startswith("Hewlett Packard Enterprise")   # prefers extract
+
+
+def test_local_description_reaches_board_and_email_without_claiming_a_catalyst():
+    from radar.run import _build_context, _email_row
+    from radar.health import assess
+
+    sig = _board_sig('AAA', mentions=300, summary='')
+    sig.vel_24h = 2.4
+    sig.price = 10.0
+    ctx = _build_context([sig], [sig], '2026-12-04', 300)
+    summary = ctx['movers'][0]['summary']
+    assert '300 mentions' in summary and '2.4×' in summary
+    assert _email_row(sig)['summary'] == summary
+    assert sig.summary == ''
+    assert assess([sig], [], deepseek_key_present=True)['status'] == 'severe'

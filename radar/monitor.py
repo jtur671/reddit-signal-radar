@@ -10,7 +10,7 @@ import os
 import sys
 
 from radar.dotenv import load_env
-from radar import clock
+from radar import clock, degrade
 from radar.config import load_config
 from radar.monitors import build_registry
 from radar.monitors import base
@@ -39,6 +39,7 @@ def _email(monitor, signal) -> None:
 
 def main(argv=None) -> int:
     load_env()                                          # local .env (no-op in CI; env wins)
+    degrade.reset()
     cfg = load_config("config.yaml")
     monitors = build_registry(cfg)
     fired = run_fleet(monitors, now_iso=clock.now_iso_utc(), on_alert=_email)

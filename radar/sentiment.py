@@ -1,7 +1,9 @@
 from __future__ import annotations
 import os, re, json
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
-from radar.degrade import warn
+from radar.degrade import events, warn
+
+_BILLING_ERROR = "deepseek billing"
 
 FINANCE_LEXICON = {
     "moon": 3.0, "rocket": 2.5, "calls": 1.5, "buy": 1.2, "long": 1.0, "squeeze": 1.5,
@@ -36,16 +38,22 @@ def _deepseek_call(key: str, prompt: str, what: str, *, max_tokens: int,
     map None to their own fallback — empty, fail-open, or fail-closed. Any new DeepSeek
     feature must call this instead of talking to the client directly, so the degraded-run
     logging can never be forgotten at one site."""
+    if any(event["what"] == _BILLING_ERROR for event in events()):
+        return None
     extra = {"response_format": response_format} if response_format else {}
     try:
         from openai import OpenAI
         client = OpenAI(api_key=key, base_url="https://api.deepseek.com")
-        r = client.chat.completions.create(model="deepseek-chat",
+        r = client.chat.completions.create(model="deepseek-flash",
+            extra_body={"thinking": {"type": "disabled"}},
             messages=[{"role": "user", "content": prompt}],
             max_tokens=max_tokens, temperature=temperature, **extra)
         return r.choices[0].message.content or ""
     except Exception as e:
-        warn(what, e)
+        if getattr(e, "status_code", None) == 402:
+            warn(_BILLING_ERROR, "HTTP 402: insufficient balance. Further DeepSeek calls skipped for this run.")
+        else:
+            warn(what, e)
         return None
 
 def summarize(ticker: str, headlines: list[str], theme: str) -> str:

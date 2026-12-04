@@ -347,32 +347,22 @@ def _why(s):
     detail modal explains the trend even without a DeepSeek summary."""
     parts = []
     if s.vel_24h is None:
-        parts.append(f"new to the tracker with {s.mentions} mentions today")
-    elif s.vel_24h >= 1.15:
-        parts.append(f"mentions up {min(s.vel_24h, 99.9):.1f}× vs yesterday ({s.mentions} today)")
-    elif s.vel_24h <= 0.85:
-        parts.append(f"mentions cooling to {s.vel_24h:.1f}× of yesterday ({s.mentions} today)")
+        parts.append(f"{s.mentions} mentions today with no prior-day comparison")
     else:
-        parts.append(f"steady at {s.mentions} mentions ({s.vel_24h:.1f}× vs yesterday)")
-    state_phrase = {
-        "new": "no 90-day baseline yet, so it reads as brand-new",
-        "hot": f"running {s.surprise:.1f}σ above its 90-day norm",
-        "cooling": "fading below its recent average",
-        "sustained": "holding near its 90-day average",
-    }.get(s.state)
-    if state_phrase:
-        parts.append(state_phrase)
+        parts.append(f"{s.mentions} mentions today ({s.vel_24h:.1f}× yesterday's count)")
+    if s.baseline_mean > 0:
+        parts.append(f"{s.baseline_mean:.1f} mentions in its rolling average")
     if s.themes:
         parts.append(f"{s.themes[0]} theme")
     if s.upvotes:
         parts.append(f"{_kfmt(s.upvotes)} upvotes")
-    text = "; ".join(parts)
+    text = ", ".join(parts)
     return (text[:1].upper() + text[1:] + ".") if text else ""
 
 def _email_row(s):
     return dict(ticker=s.ticker, velocity=_vel24(s)[0], state=s.state,
                 pct_bull=s.pct_bull, price=s.price, pct_change=s.pct_change,
-                summary=s.summary, mentions=s.mentions, name=s.name)
+                summary=s.summary or _why(s), mentions=s.mentions, name=s.name)
 
 def _still_email_row(s):
     return dict(ticker=s.ticker, price=s.price, pct_change=s.pct_change,
@@ -398,14 +388,12 @@ def _trend_word(s):
 def _read_bullet_why(s):
     """Deterministic per-ticker 'why' with NO mention counts — the fallback when DeepSeek
     is unavailable, so Today's Read is never blank or numeric."""
-    base = {"new": "new to the tracker",
+    base = {"new": "no prior-day comparison",
             "heating up vs yesterday": "heating up vs yesterday",
             "cooling vs yesterday": "cooling off vs yesterday",
             "steady": "holding steady"}[_trend_word(s)]
-    tail = {"hot": "running hot above its 90-day norm",
-            "cooling": "fading below its recent average"}.get(s.state)
     theme = s.themes[0] if s.themes else None
-    return " · ".join(p for p in (base, tail, theme) if p)
+    return " · ".join(p for p in (base, theme) if p)
 
 def _today_read(board, themes):
     """Today's Read = a DeepSeek smart summary of what's going on (lead sentence + a 'why'
@@ -486,12 +474,10 @@ def _why_matters(board, today_read):
     take = why_it_matters(items, (today_read or {}).get("lead", ""))
     if take:
         return take
-    hot = [s for s in top if s.state == "hot" or (s.vel_24h or 0) >= 1.15]
-    movers = ", ".join(s.ticker for s in (hot or top)[:3])
-    return (f"Reddit attention is rising fastest around {movers} right now — the kind of early crowd "
-            f"signal that sometimes precedes a move, which is exactly what this radar is built to "
-            f"surface before it's obvious. Worth watching, but Reddit volume reflects attention, not "
-            f"conviction, so treat it as a lead to investigate rather than a buy signal.")
+    movers = ", ".join(s.ticker for s in top[:3])
+    return (f"{movers} lead today's ranking for Reddit activity. Compare their latest headlines "
+            "with the discussion trend to see which stories might explain the attention. "
+            "Discussion volume alone cannot establish a buy signal.")
 
 def _read_fallback(top):
     lead_theme = (top[0].themes[0] if top[0].themes else "the board")
@@ -665,7 +651,7 @@ def _build_context(board, signals, run_day, corpus_count, refreshed="", refreshe
                      surprise=s.surprise, authors=s.upvotes,
                      composite=s.composite, short_ratio=s.short_ratio,
                      pc_ratio=s.pc_ratio, uoa=s.uoa, cramer=s.cramer,
-                     pct_bull=int(s.pct_bull), summary=s.summary, subreddits=" · ".join(s.subreddits[:3]))
+                     pct_bull=int(s.pct_bull), summary=s.summary or _why(s), subreddits=" · ".join(s.subreddits[:3]))
                 for i, s in enumerate(board[:6])],
         listings=[dict(ticker=s.ticker, theme=(s.themes[0] if s.themes else ""), score=s.score,
                        mentions=s.mentions, vel24_disp=_vel24(s)[0], vel24_num=_vel24(s)[1],
