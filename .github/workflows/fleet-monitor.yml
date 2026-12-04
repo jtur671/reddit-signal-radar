@@ -86,8 +86,18 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
         run: python -m radar.run --no-email --out out
+      - name: Include latest backtest on alert rebuild
+        if: steps.mon.outputs.alert == 'true'
+        run: if test -f data/backtest.json; then cp data/backtest.json out/; fi
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9   # v5
+        id: pages_upload
         if: steps.mon.outputs.alert == 'true'
-        with: { path: out }
-      - uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128   # v5
+        with:
+          path: out
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Deploy uploaded Pages artifact
         if: steps.mon.outputs.alert == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages_upload.outputs.artifact_id }}
+        run: python scripts/deploy_pages.py

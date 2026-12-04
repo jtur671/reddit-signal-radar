@@ -111,5 +111,12 @@ jobs:
           git -C /tmp/state diff --cached --quiet || git -C /tmp/state commit -m "state: daily $(date -u +%F)"
           git -C /tmp/state push origin HEAD:refs/heads/data
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9   # v5
-        with: { path: out }
-      - uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128   # v5
+        id: pages_upload
+        with:
+          path: out
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Deploy uploaded Pages artifact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages_upload.outputs.artifact_id }}
+        run: python scripts/deploy_pages.py
