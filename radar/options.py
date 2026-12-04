@@ -25,7 +25,7 @@ def is_put(symbol) -> bool | None:
 
 def _get_json(url: str, ua: str, retries: int = 1, sleep_s: float = 1.0, timeout: float = 10):
     """GET -> parsed JSON, the sentinel string "missing" on a 404 (no chain for this
-    symbol — not a failure), or None on any other non-retryable outcome (fail-soft,
+    symbol — not a failure), "denied" on an access block, or None on any other non-retryable outcome (fail-soft,
     warned/counted by the caller). The fetch budget (attempts/backoff/timeout) is
     config-driven via cboe.max_retries/sleep_seconds/timeout — see option_stats."""
     for attempt in range(retries):
@@ -33,6 +33,8 @@ def _get_json(url: str, ua: str, retries: int = 1, sleep_s: float = 1.0, timeout
             r = requests.get(url, headers={"User-Agent": ua}, timeout=timeout)
             if r.status_code == 200:
                 return r.json()
+            if r.status_code == 403:
+                return "denied"
             if r.status_code == 404:
                 return "missing"
             if r.status_code in (429, 500, 502, 503):
@@ -82,8 +84,8 @@ def option_stats(ticker: str, cfg) -> dict | str | None:
     sleep_s = float(getattr(cboe_cfg, "sleep_seconds", 1.0))
     raw = _get_json(CHAIN_URL.format(sym=ticker.upper()), ua,
                      retries=retries, sleep_s=sleep_s, timeout=timeout)
-    if raw == "missing":
-        return "missing"
+    if raw in ("missing", "denied"):
+        return raw
     if raw is None:
         return None
     return parse_chain(raw)

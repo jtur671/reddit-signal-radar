@@ -103,3 +103,43 @@ def test_option_stats_defaults_when_cboe_fields_absent(monkeypatch):
     from types import SimpleNamespace
     option_stats("AAPL", SimpleNamespace(cboe=SimpleNamespace()))
     assert captured == {"retries": 1, "sleep_s": 1.0, "timeout": 10}
+
+
+def test_denied_cboe_chain_routes_to_alternative(monkeypatch):
+    import radar.options as op
+    from types import SimpleNamespace
+    monkeypatch.setattr(op.requests, "get", lambda *a, **k: SimpleNamespace(status_code=403))
+    assert op.option_stats("MSTR", SimpleNamespace()) == "denied"
+
+
+def test_occ_daily_volume_and_series(monkeypatch):
+    from radar.occ import DailyOptions
+    report = DailyOptions("2026-12-04", 10)
+    requested = []
+    def fetch(path, params):
+        if path == "series-search":
+            return ("Series Search Results for MSTR\nProductSymbol\tyear\tMonth\tDay\tInteger\tDec\tC/P\tCall\tPut\tPosition Limit\n"
+                    "MSTR  \t\t2026\t12\t04\t10\t000\tC P \t16\t4\t25000000")
+        requested.append(params["reportDate"])
+        if params["reportDate"] == "20261204":
+            return "Report date cannot be greater than 12/03/2026"
+        return ("quantity,underlying,symbol,actype,porc,exchange,actdate\n"
+                "60,MSTR,MSTR,C,C,CBOE,12/03/2026,\n"
+                "30,MSTR,MSTR,M,P,CBOE,12/03/2026,")
+    monkeypatch.setattr(report, "_report", fetch)
+    assert report.stats("MSTR") == dict(pc_ratio=0.5, call_vol=30, put_vol=15, total_vol=45,
+                                        total_oi=20, source="occ", volume_date="2026-12-03")
+    assert requested == ["20261204", "20261203"]
+    report.stats("MSTR")
+    assert requested[-1] == "20261203"
+
+
+def test_occ_refuses_stale_and_invalid_reports(monkeypatch):
+    from radar.occ import DailyOptions
+    report = DailyOptions("2026-12-04", 10)
+    for body in ("Report date cannot be greater than 11/23/2026", "<html>maintenance</html>",
+                 "quantity,underlying,symbol,actype,porc,exchange,actdate\n10,CC,CC,M,C,CBOE,12/04/2026,"):
+        monkeypatch.setattr(report, "_report", lambda *a: body)
+        assert report.stats("MSTR") is None
+    monkeypatch.setattr(report, "_report", lambda *a: "No record(s) found")
+    assert report.stats("MSTR") == "missing"

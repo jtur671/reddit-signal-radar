@@ -53,6 +53,8 @@ class Signal:
     days_to_cover: float | None = None      # FINRA short interest, context only
     short_interest_shares: int | None = None
     short_interest_as_of: str | None = None # settlement date -- render it ALWAYS
+    options_source: str | None = None
+    options_volume_date: str | None = None
     pc_ratio: float | None = None     # CBOE put/call volume ratio (top movers only)
     uoa: bool = False                 # unusual options activity flag (top movers only)
     cramer: str = ""                  # latest Mad Money sentiment enum ("" = no recent mention)

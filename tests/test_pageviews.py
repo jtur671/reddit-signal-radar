@@ -818,3 +818,16 @@ def test_the_breaker_break_is_not_reported_as_a_budget_truncation(monkeypatch):
 
     assert len(calls) == pv.MAX_CONSECUTIVE_FAILURES and failed == 3
     assert truncated is False, "the breaker stopped this walk, not the clock"
+
+
+def test_pageviews_respects_source_cooldown_across_tickers(monkeypatch):
+    from types import SimpleNamespace
+    seen = []
+    def get(url, **kwargs):
+        seen.append(kwargs["headers"]["User-Agent"])
+        return SimpleNamespace(status_code=429, headers={"Retry-After": "120"})
+    monkeypatch.setattr(pv.requests, "get", get)
+    scores, raw, failed, truncated = pv.fetch_attention(
+        {"T": "Title", "U": "Second"}, ["T", "U"], "2026-12-04", sleep_s=0)
+    assert (scores, raw, failed, truncated) == ({}, {}, 1, True)
+    assert len(seen) == 1 and "github.com/jtur671/reddit-signal-radar" in seen[0]

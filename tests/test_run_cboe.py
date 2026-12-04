@@ -84,3 +84,18 @@ def test_breaker_resets_on_success_between_failures(monkeypatch, tmp_path):
     assert len(calls) == 10                           # all of cboe.top_n processed, no early break
     assert not any(e["what"] == "cboe options" and "after 3 consecutive failures" in e["reason"]
                    for e in degrade.events())
+
+
+def test_access_denied_switches_once_and_dates_occ_observations(monkeypatch, tmp_path):
+    import radar.run as run
+    denied = []
+    monkeypatch.setattr(run.DailyOptions, "stats", lambda self, ticker: {
+        "pc_ratio": 0.5, "total_vol": 5000, "total_oi": 4000,
+        "volume_date": "2026-12-03", "source": "occ"})
+    payload = _run(monkeypatch, tmp_path, lambda ticker, cfg: denied.append(ticker) or "denied")
+    assert len(denied) == 1
+    assert payload["health"]["sources"]["cboe"] == "fallback"
+    assert payload["health"]["sources"]["occ"] == "ok"
+    annotated = [row for row in payload["signals"] if row["options_source"] == "occ"]
+    assert len(annotated) == 10
+    assert all(row["options_volume_date"] == "2026-12-03" and row["uoa"] for row in annotated)

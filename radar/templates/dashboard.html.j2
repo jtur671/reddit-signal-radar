@@ -337,7 +337,7 @@ tr[data-ticker]{cursor:pointer}
       <div class="metric"><div class="mv {% if m.surprise < 0 %}down{% endif %}">{% if m.surprise >= 0 %}+{% else %}−{% endif %}{{ "%.1f"|format(m.surprise|abs) }}σ</div><div class="ml">surprise</div></div>
       <div class="metric"><div class="mv">{{ m.authors }}</div><div class="ml">upvotes</div></div>
       {% if m.short_ratio is defined and m.short_ratio is not none %}<div class="metric"><div class="mv{% if m.short_ratio >= 0.6 %} down{% endif %}">{{ "%.0f"|format(m.short_ratio * 100) }}%</div><div class="ml">short vol</div></div>{% endif %}
-      {% if m.pc_ratio is defined and m.pc_ratio is not none %}<div class="metric"><div class="mv{% if m.pc_ratio > 1 %} down{% endif %}">{{ "%.2f"|format(m.pc_ratio) }}</div><div class="ml">put/call</div></div>{% endif %}
+      {% if m.pc_ratio is defined and m.pc_ratio is not none %}<div class="metric"><div class="mv{% if m.pc_ratio > 1 %} down{% endif %}">{{ "%.2f"|format(m.pc_ratio) }}</div><div class="ml">put/call{% if m.options_volume_date %} · OCC {{ m.options_volume_date }}{% endif %}</div></div>{% endif %}
       <div style="margin-left:auto"><div class="ml">{{ m.pct_bull }}% eng</div><div class="sent"><i style="width:{{ m.pct_bull }}%;background:var(--up-d)"></i><i style="width:{{ 100 - m.pct_bull }}%;background:var(--down)"></i></div></div>
     </div>
     <p class="quote">{{ m.summary }}</p>
@@ -511,7 +511,7 @@ tr[data-ticker]{cursor:pointer}
     // that can print a bare days-to-cover number.
     if(d.days_to_cover!=null&&d.short_interest_as_of) mx.appendChild(metric('days to cover', Number(d.days_to_cover).toFixed(1)+' (as of '+d.short_interest_as_of+')'));
     if(d.pageviews!=null) mx.appendChild(metric('wiki views', d.pageviews));
-    if(d.pc_ratio!=null) mx.appendChild(metric('put/call', Number(d.pc_ratio).toFixed(2)));
+    if(d.pc_ratio!=null) mx.appendChild(metric(d.options_volume_date ? 'put/call · OCC '+d.options_volume_date : 'put/call', Number(d.pc_ratio).toFixed(2)));
     if(d.cramer) mx.appendChild(metric('cramer call', String(d.cramer).replace(/_/g,' ')));
     // signal-component bars: null = source didn't cover the name (bar hidden at 0,
     // value shows an em dash) — a different fact than a real 0.

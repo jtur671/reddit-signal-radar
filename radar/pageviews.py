@@ -17,7 +17,8 @@ import math
 import statistics
 import time
 import urllib.parse
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 import requests
 
@@ -25,7 +26,8 @@ from radar import degrade
 
 REST = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/"
         "en.wikipedia/all-access/user/{title}/daily/{start}/{end}")
-UA = "reddit-signal-radar/0.1 (open-source ticker signal bot)"
+UA = "reddit-signal-radar/1.0 (https://github.com/jtur671/reddit-signal-radar)"
+COOLDOWN = "cooldown"
 
 BASELINE_DAYS = 28
 FETCH_DAYS = 35          # slack, so missing datapoints still leave a full baseline
@@ -209,23 +211,25 @@ def _get_series(title: str, start: str, end: str,
                 if not pairs or pairs[-1][0][:8] != end:
                     return MISS
                 return [views for _, views in pairs]
-            if r.status_code in (429, 500, 502, 503):
-                time.sleep(sleep_s * (2 ** attempt)); continue
+            if r.status_code in (429, 500, 502, 503, 504):
+                reason = f"HTTP {r.status_code}"
+                delay = sleep_s * (2 ** attempt)
+                retry_after = getattr(r, "headers", {}).get("Retry-After")
+                if retry_after:
+                    try:
+                        seconds = (float(retry_after) if retry_after.isdigit() else
+                                   parsedate_to_datetime(retry_after).timestamp() - datetime.now(timezone.utc).timestamp())
+                        delay = max(delay, seconds)
+                    except (TypeError, ValueError, OSError, OverflowError):
+                        pass
+                    if delay > 20 or attempt + 1 == retries:
+                        degrade.warn("wikimedia", f"{reason}, Retry-After {retry_after}")
+                        return COOLDOWN
+                if attempt + 1 < retries:
+                    time.sleep(delay)
+                continue
             if r.status_code == 403:
-                # Access refused, not an article refused. Measured live 2026-08-18
-                # against the real AQS endpoint, four UA shapes, one article:
-                #   User-Agent header ABSENT entirely      -> 403
-                #   requests' own default python-requests/ -> 403
-                #   User-Agent: "" (empty STRING)          -> 200
-                #   this module's descriptive UA           -> 200
-                # So what AQS refuses is a missing or generic client identifier, NOT an
-                # empty one -- an earlier version of this comment claimed the empty
-                # string 403s, and it does not. The carve-out is unaffected either way:
-                # a 403 is a fact about OUR ACCESS to the source, it hits every ticker
-                # identically, and the LED must report it -- so it stays carved out of
-                # the range below. The two shapes that DO 403 are both reachable: a
-                # future edit dropping the headers= argument lands straight on the
-                # python-requests/ default.
+                degrade.warn("wikimedia", f"{title}: HTTP 403")
                 return None
             if 400 <= r.status_code < 500:
                 # Wikimedia ANSWERING, about our input: 400 malformed/over-long title,
@@ -235,9 +239,14 @@ def _get_series(title: str, start: str, end: str,
                 # stopped the walk at ticker three, dropped attention for the remaining
                 # 12, and lit `wikimedia: down` while Wikimedia answered every request.
                 return MISS
-            return None          # anything else non-retryable IS the transport failing
-        except (requests.RequestException, ValueError, OverflowError):
-            time.sleep(sleep_s * (2 ** attempt))
+            degrade.warn("wikimedia", f"{title}: HTTP {r.status_code}")
+            return None
+        except (requests.RequestException, ValueError, OverflowError) as exc:
+            reason = type(exc).__name__
+            if attempt + 1 < retries:
+                time.sleep(sleep_s * (2 ** attempt))
+    if retries > 0:
+        degrade.warn("wikimedia", f"{title}: {reason} after {retries} attempts")
     return None
 
 
@@ -310,6 +319,10 @@ def fetch_attention(titles: dict, tickers: list, run_day: str, sleep_s: float = 
                          f"{budget_s:g}s walk budget")
             break
         series = _get_series(titles[ticker], s, e)
+        if series == COOLDOWN:
+            transport_failures += 1
+            truncated = i + 1 < len(asked)
+            break
         if series is None:                      # the transport failed — breaker business
             transport_failures += 1
             consecutive_failures += 1

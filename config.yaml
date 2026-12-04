@@ -125,7 +125,7 @@ tickermap:
 # invitation to tune a number with no effect. The 10-view floor lives in
 # pageviews.spike_score's signature until something actually plumbs it through.
 pageviews:
-  sleep_seconds: 0.2
+  sleep_seconds: 1.0     # pace the shared CI address between successful article requests
   # Wall-clock ceiling on the whole serial walk. A SECOND guard beside pageviews.py's
   # 3-strike breaker, because the breaker cannot see this one: a MISS resets the strike
   # counter (load-bearing — it is what makes the "Wikimedia has not published D-1 yet"

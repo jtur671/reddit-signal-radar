@@ -80,6 +80,11 @@ config edit; producing the number that would justify one is unbuilt work (tracke
 the single `composite` number. The composite also shows in the dashboard's per-ticker
 detail modal.
 
+When Cboe refuses access, the options metrics use OCC's latest published daily
+volume and series open interest. The report date appears beside the put/call ratio
+and in `signals[].options_volume_date`. The health report identifies the fallback
+under `cboe` and reports OCC availability separately.
+
 ## Local run
 
 ```bash

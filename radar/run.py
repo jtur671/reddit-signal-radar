@@ -15,6 +15,7 @@ from radar.apewisdom import fetch_mentions
 from radar import tradestie
 from radar.shorts import fetch_short_ratios
 from radar.options import option_stats
+from radar.occ import DailyOptions
 from radar.cramer import fetch_cramer
 from radar.composite import components_for, blend, DEFAULT_WEIGHTS
 from radar.score import score_aggregates, top_signals, assign_relative_states
@@ -129,31 +130,43 @@ def main(argv=None) -> int:
             s.short_ratio = round(r, 4)
             history.annotate(run_day, s.ticker, short_ratio=s.short_ratio)
     cboe_cfg = getattr(cfg, "cboe", None)
-    cboe_hits = 0
-    cboe_slice = board[:int(getattr(cboe_cfg, "top_n", 10))]
+    occ = None
+    options_hits = 0
+    occ_hits = 0
+    options_failures = 0
+    top_movers = board[:int(getattr(cboe_cfg, "top_n", 10))]
+    cboe_slice = [s for s in top_movers if by_ticker[s.ticker].subreddit != "all-crypto"]
     consecutive_failures = 0
     for i, s in enumerate(cboe_slice):
-        stats = option_stats(s.ticker, cfg)
+        stats = occ.stats(s.ticker) if occ else option_stats(s.ticker, cfg)
+        if stats == "denied":
+            occ = DailyOptions(run_day, float(getattr(cboe_cfg, "timeout", 10)))
+            stats = occ.stats(s.ticker)
         if stats is None:                           # real outage — warn + count toward the breaker
-            degrade.warn("cboe options", s.ticker)
+            options_failures += 1
+            degrade.warn("occ options" if occ else "cboe options", s.ticker)
             consecutive_failures += 1
             if consecutive_failures >= 3:
                 remaining = len(cboe_slice) - i - 1
-                degrade.warn("cboe options",
+                degrade.warn("occ options" if occ else "cboe options",
                              f"skipping remaining {remaining} after 3 consecutive failures")
                 break
             continue
         consecutive_failures = 0
-        cboe_hits += 1                               # service responded (chain or a clean 404)
+        options_hits += 1
+        occ_hits += int(occ is not None)
         if stats == "missing":                       # no chain for this name — not a failure
             continue
+        s.options_source = stats.get("source", "cboe")
+        s.options_volume_date = stats.get("volume_date")
         if stats["pc_ratio"] is not None:
             s.pc_ratio = round(stats["pc_ratio"], 3)
         s.uoa = bool(stats["total_oi"] > 0
                      and stats["total_vol"] >= float(getattr(cboe_cfg, "min_volume", 1000))
                      and stats["total_vol"] / stats["total_oi"]
                          > float(getattr(cboe_cfg, "uoa_vol_oi", 1.0)))
-        history.annotate(run_day, s.ticker, pc_ratio=s.pc_ratio, uoa=s.uoa)
+        history.annotate(run_day, s.ticker, pc_ratio=s.pc_ratio, uoa=s.uoa,
+                         options_source=s.options_source, options_volume_date=s.options_volume_date)
     cramer_by = fetch_cramer(cfg, run_day) if not args.dry_run else {}
     for s in signals:
         c = cramer_by.get(s.ticker)
@@ -235,7 +248,9 @@ def main(argv=None) -> int:
                       else ("ok" if ts_rows else "down")),
         "finnhub": ("ok" if os.environ.get("FINNHUB_API_KEY") else "unused"),
         "finra": "ok" if short_ratios else "down",
-        "cboe": "ok" if cboe_hits else ("down" if board else "unused"),
+        "cboe": ("down" if occ and not occ_hits else "fallback" if occ else
+                 "degraded" if options_failures and options_hits else "ok" if options_hits else
+                 "down" if cboe_slice else "unused"),
         "cramer": "ok" if cramer_by else "down",
         "tickermap": "ok" if len(ticker_titles) > overrides_n else "down",
         # FOUR states, and the ORDER is the whole guard. raw_views is empty in three
@@ -279,6 +294,9 @@ def main(argv=None) -> int:
         # copy — and a real upstream outage still leaves its degrade.warn in health.
         "finra_si": "ok" if si_rows else "down",
     }
+    if occ:
+        sources["occ"] = ("degraded" if options_failures and occ_hits else
+                          "down" if options_failures else "ok")
     health = assess_health(board, degrade.events(),
                            bool(os.environ.get("DEEPSEEK_API_KEY")),
                            sources=sources)
@@ -293,6 +311,7 @@ def main(argv=None) -> int:
                                 components=s.components,
                                 summary=_display_summary(s), summary_source=summary_source(s),
                                 short_ratio=s.short_ratio, pc_ratio=s.pc_ratio,
+                                options_source=s.options_source, options_volume_date=s.options_volume_date,
                                 uoa=s.uoa, cramer=s.cramer,
                                 pageviews=s.pageviews,
                                 # context, never a component — and never undated
@@ -591,6 +610,7 @@ def _detail_blob(board, history, run_day, reddit_subs=None):
             state=s.state, pct_bull=int(s.pct_bull), price=s.price, pct_change=s.pct_change,
             composite=s.composite, components=(s.components or {}),
             short_ratio=s.short_ratio, pc_ratio=s.pc_ratio, uoa=s.uoa, cramer=s.cramer,
+            options_source=s.options_source, options_volume_date=s.options_volume_date,
             pageviews=s.pageviews,
             # the modal renders these two together or not at all — see the template
             days_to_cover=s.days_to_cover, short_interest_as_of=s.short_interest_as_of,
@@ -661,6 +681,7 @@ def _build_context(board, signals, run_day, corpus_count, refreshed="", refreshe
                      surprise=s.surprise, authors=s.upvotes,
                      composite=s.composite, short_ratio=s.short_ratio,
                      pc_ratio=s.pc_ratio, uoa=s.uoa, cramer=s.cramer,
+                     options_source=s.options_source, options_volume_date=s.options_volume_date,
                      pct_bull=int(s.pct_bull), summary=_display_summary(s), subreddits=" · ".join(s.subreddits[:3]))
                 for i, s in enumerate(board[:6])],
         listings=[dict(ticker=s.ticker, theme=(s.themes[0] if s.themes else ""), score=s.score,
