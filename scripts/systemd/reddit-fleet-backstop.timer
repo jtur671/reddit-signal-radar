@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Reddit radar fleet cadence every five minutes
+
+[Timer]
+OnCalendar=*:02/5
+AccuracySec=10s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

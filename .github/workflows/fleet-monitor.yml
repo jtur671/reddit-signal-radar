@@ -1,7 +1,7 @@
 name: fleet-monitor
 on:
   schedule:
-    - cron: "*/30 * * * *"      # every 30 min — tripwire for a Trump pump
+    - cron: "13,43 * * * *"      # every 30 min — tripwire for a Trump pump
   workflow_dispatch: {}
 permissions:
   contents: write              # commit dedup cursor / alert back

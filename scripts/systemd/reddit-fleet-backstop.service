@@ -1,0 +1,8 @@
+[Unit]
+Description=Dispatch the Reddit radar fleet if its GitHub schedule missed a run
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/reddit_review
+ExecStart=/usr/bin/bash scripts/fleet-backstop.sh
+TimeoutStartSec=90

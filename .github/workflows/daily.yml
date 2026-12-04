@@ -4,7 +4,12 @@ on:
     - cron: "17 10 * * *"     # 10:17 UTC = 06:17 ET (EDT). Off the top of the hour:
                               # GitHub delays/drops cron runs scheduled at :00 under load.
                               # Use "17 11 * * *" for 06:17 EST in winter.
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      skip_email:
+        description: "Rebuild and publish without sending email"
+        type: boolean
+        default: false
   workflow_call: {}           # callable by daily-backstop.yml when the cron is dropped
 permissions:
   contents: write             # to commit history.json back
@@ -69,7 +74,11 @@ jobs:
           RESEND_FROM: ${{ secrets.RESEND_FROM }}
           EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
-        run: python -m radar.run --out out
+          SKIP_EMAIL: ${{ inputs.skip_email }}
+        run: |
+          args=(--out out)
+          if [[ "$SKIP_EMAIL" == "true" ]]; then args+=(--no-email); fi
+          python -m radar.run "${args[@]}"
       - name: Publish latest backtest alongside the board
         run: cp -f data/backtest.json out/backtest.json 2>/dev/null || echo "no backtest yet"
       - name: Commit state to data branch

@@ -152,6 +152,15 @@ dashboard with an alert card between the masthead and the board (auto-expires af
 48h). Detection is deduped via `data/*_seen.json`; the build/deploy only runs on a new
 alert, so the 30-min cadence is cheap.
 
+GitHub sometimes starts scheduled runs hours apart. On the always-on Linux host,
+`reddit-fleet-backstop.timer` checks every five minutes and dispatches the same
+workflow when no fleet job is active and the last start was at least 30 minutes ago.
+The host uses its authenticated GitHub CLI and requires `jq`. From the checkout at
+`~/reddit_review`, install the two units with
+`systemctl --user link "$PWD"/scripts/systemd/reddit-fleet-backstop.{service,timer}`
+and enable them with `systemctl --user enable --now reddit-fleet-backstop.timer`.
+Inspect dispatches with `journalctl --user -u reddit-fleet-backstop.service`.
+
 - **Trump** — polls Donald Trump's Truth Social posts via the free
   [trumpstruth.org](https://www.trumpstruth.org) RSS feed; alerts when a post names a
   ticker or tracked company (cashtags + universe symbols + `data/trump_watch.yaml`).
