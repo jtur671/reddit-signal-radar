@@ -56,6 +56,9 @@ def parse_news(xml_text: str, now: datetime | None = None,
                     continue
             except Exception:
                 pass                                    # unparseable date -> keep, don't guess
+        source = (item.findtext("source") or "").strip()
+        if source and not title.endswith(source):
+            title = f"{title} — {source}"
         out.append(title)
         if len(out) >= max_items:
             break
@@ -93,7 +96,8 @@ def parse_finnhub(raw, max_items: int = 6) -> list[str]:
             continue
         title = str(item.get("headline") or "").strip()
         if title:
-            out.append(title)
+            source = str(item.get("source") or "").strip()
+            out.append(f"{title} — {source}" if source else title)
         if len(out) >= max_items:
             break
     return out
@@ -112,7 +116,7 @@ def finnhub_headlines(ticker: str, key: str, ua: str = "reddit-signal-radar/0.1"
             return parse_finnhub(r.json(), max_items=max_items)
         warn(f"finnhub news {ticker}", f"HTTP {r.status_code}")
     except requests.RequestException as e:
-        warn(f"finnhub news {ticker}", e)
+        warn(f"finnhub news {ticker}", type(e).__name__)  # exception URLs can contain the API key
     return []
 
 

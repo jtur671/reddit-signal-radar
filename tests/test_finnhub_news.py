@@ -28,3 +28,9 @@ def test_headlines_no_key_goes_straight_to_google(monkeypatch):
                         lambda *a, **k: called.append(1) or [])
     monkeypatch.setattr(news, "_google_headlines", lambda *a, **k: ["G"])
     assert headlines("AAPL") == ["G"] and not called
+
+
+def test_finnhub_keeps_publisher_on_reported_headline():
+    assert parse_finnhub([{"headline": "Quarterly results released", "source": "Wire"}]) == [
+        "Quarterly results released — Wire"
+    ]

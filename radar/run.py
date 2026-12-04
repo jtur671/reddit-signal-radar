@@ -5,6 +5,7 @@ from pathlib import Path
 from radar.dotenv import load_env
 from radar import degrade
 from radar.health import assess as assess_health
+from radar.models import summary_source
 from radar.email_report import send_health_alert
 from radar import clock
 from radar.config import load_config
@@ -278,18 +279,19 @@ def main(argv=None) -> int:
         # copy — and a real upstream outage still leaves its degrade.warn in health.
         "finra_si": "ok" if si_rows else "down",
     }
-    html = render_html(**_build_context(board, signals, run_day, corpus, refreshed,
-                                        refreshed_iso, today_read, chips, detail_json,
-                                        why_matters=why_matters, early_plays=early_plays,
-                                        still=still, alerts=alerts, scorecard=scorecard,
-                                        sources=sources))
     health = assess_health(board, degrade.events(),
                            bool(os.environ.get("DEEPSEEK_API_KEY")),
                            sources=sources)
     health["date"] = run_day
+    html = render_html(**_build_context(board, signals, run_day, corpus, refreshed,
+                                        refreshed_iso, today_read, chips, detail_json,
+                                        why_matters=why_matters, early_plays=early_plays,
+                                        still=still, alerts=alerts, scorecard=scorecard,
+                                        sources=health["sources"]))
     payload = {"board": [s.ticker for s in board], "health": health,
                "signals": [dict(ticker=s.ticker, composite=s.composite,
                                 components=s.components,
+                                summary=_display_summary(s), summary_source=summary_source(s),
                                 short_ratio=s.short_ratio, pc_ratio=s.pc_ratio,
                                 uoa=s.uoa, cramer=s.cramer,
                                 pageviews=s.pageviews,
@@ -359,10 +361,18 @@ def _why(s):
     text = ", ".join(parts)
     return (text[:1].upper() + text[1:] + ".") if text else ""
 
+def _display_summary(s):
+    if s.summary:
+        return s.summary
+    if s.headlines:
+        return f"Related news headline — {s.headlines[0]}"
+    return f"Measured Reddit activity — {_why(s)}"
+
+
 def _email_row(s):
     return dict(ticker=s.ticker, velocity=_vel24(s)[0], state=s.state,
                 pct_bull=s.pct_bull, price=s.price, pct_change=s.pct_change,
-                summary=s.summary or _why(s), mentions=s.mentions, name=s.name)
+                summary=_display_summary(s), mentions=s.mentions, name=s.name)
 
 def _still_email_row(s):
     return dict(ticker=s.ticker, price=s.price, pct_change=s.pct_change,
@@ -651,7 +661,7 @@ def _build_context(board, signals, run_day, corpus_count, refreshed="", refreshe
                      surprise=s.surprise, authors=s.upvotes,
                      composite=s.composite, short_ratio=s.short_ratio,
                      pc_ratio=s.pc_ratio, uoa=s.uoa, cramer=s.cramer,
-                     pct_bull=int(s.pct_bull), summary=s.summary or _why(s), subreddits=" · ".join(s.subreddits[:3]))
+                     pct_bull=int(s.pct_bull), summary=_display_summary(s), subreddits=" · ".join(s.subreddits[:3]))
                 for i, s in enumerate(board[:6])],
         listings=[dict(ticker=s.ticker, theme=(s.themes[0] if s.themes else ""), score=s.score,
                        mentions=s.mentions, vel24_disp=_vel24(s)[0], vel24_num=_vel24(s)[1],

@@ -43,9 +43,11 @@ same-symbol NYSE equity instead of the crypto asset. A weekly job commits
 > Note: ApeWisdom provides mention counts + upvotes but **no directional (bull/bear)
 > sentiment** and no raw comment text — so the dashboard's "engagement" bar is an
 > upvotes-per-mention proxy. DeepSeek uses recent headlines for catalyst summaries.
-> When the API is unavailable, the dashboard and email describe measured activity
-> instead. A billing failure pauses DeepSeek calls until the next run, and the
-> health report records the outage. Early Plays requires a model response.
+> When DeepSeek is unavailable, ticker cards and emails show a labelled headline
+> from the ticker's news feed. If news is unavailable they describe measured Reddit
+> activity. `data.json` reports each row's `summary_source`, and `health.json`
+> counts coverage by source. A billing failure pauses DeepSeek calls until the next
+> run. Early Plays requires a model response.
 > Tradestie fills that gap with real `ts_bull`/`ts_comments` for the tickers it covers
 > (WSB only); everything outside that coverage still relies on the engagement proxy.
 

@@ -58,3 +58,12 @@ class Signal:
     cramer: str = ""                  # latest Mad Money sentiment enum ("" = no recent mention)
     composite: int | None = None      # 0-100 blended score (None until composite lands)
     components: dict = field(default_factory=dict)  # composite inputs, each 0-100 or None
+
+
+def summary_source(signal) -> str:
+    """Origin of the ticker context shown to readers."""
+    if signal.summary:
+        return "deepseek"
+    if getattr(signal, "headlines", None):
+        return "headline"
+    return "activity"

@@ -94,3 +94,27 @@ def test_local_description_reaches_board_and_email_without_claiming_a_catalyst()
     assert _email_row(sig)['summary'] == summary
     assert sig.summary == ''
     assert assess([sig], [], deepseek_key_present=True)['status'] == 'severe'
+
+
+def test_unfunded_model_uses_published_news_and_keeps_picks_independent(monkeypatch):
+    from radar import run
+    from radar.health import assess
+
+    sig = _board_sig("AAA", summary="")
+    sig.price = 10.0
+    sig.headlines = ["AAA reports quarterly results — Example News"]
+    text = "Related news headline — AAA reports quarterly results — Example News"
+    assert _build_context([sig], [sig], "2026-12-04", 100)["movers"][0]["summary"] == text
+    assert run._email_row(sig)["summary"] == text
+
+    received = []
+    monkeypatch.setattr(run, "recommend_buys", lambda candidates: received.extend(candidates) or [])
+    assert run._early_plays([sig]) == []
+    assert received[0]["summary"] == ""
+
+    event = {"what": "deepseek billing", "reason": "HTTP 402"}
+    health = assess([sig], [event], deepseek_key_present=True)
+    assert health["sources"]["deepseek"] == "down"
+    assert health["status"] == "degraded"
+    assert health["summary_coverage"] == {"deepseek": 0, "headline": 1, "activity": 0}
+    assert any("HTTP 402" in p for p in health["problems"])
