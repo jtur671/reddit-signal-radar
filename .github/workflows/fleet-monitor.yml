@@ -4,6 +4,7 @@ on:
     - cron: "13,43 * * * *"      # every 30 min — tripwire for a Trump pump
   workflow_dispatch: {}
 permissions:
+  actions: read
   contents: write              # commit dedup cursor / alert back
   pages: write
   id-token: write
@@ -12,6 +13,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   monitor:
+    outputs:
+      artifact_id: ${{ steps.pages_upload.outputs.artifact_id }}
+      alert: ${{ steps.mon.outputs.alert }}
     runs-on: ubuntu-latest
     # GitHub's default is 360 minutes, and this job had no timeout at all while holding
     # the `pages` concurrency group (cancel-in-progress: false) that daily-radar's publish
@@ -98,10 +102,10 @@ jobs:
         if: steps.mon.outputs.alert == 'true'
         with:
           path: out
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Deploy uploaded Pages artifact
-        if: steps.mon.outputs.alert == 'true'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PAGES_ARTIFACT_ID: ${{ steps.pages_upload.outputs.artifact_id }}
-        run: python scripts/deploy_pages.py
+          name: ${{ github.run_attempt == 1 && 'github-pages' || format('github-pages-{0}', github.run_attempt) }}
+  deploy:
+    needs: monitor
+    if: needs.monitor.outputs.alert == 'true'
+    uses: ./.github/workflows/publish-pages.yml
+    with:
+      artifact_id: ${{ needs.monitor.outputs.artifact_id }}

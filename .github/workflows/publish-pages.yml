@@ -1,0 +1,31 @@
+name: Publish Pages
+on:
+  workflow_call:
+    inputs:
+      artifact_id:
+        type: string
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: https://jtur671.github.io/reddit-signal-radar/
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with: { python-version: "3.11" }
+      - name: Install the deployment HTTP client
+        run: python -m pip install "$(grep -E '^requests==' requirements.txt | cut -d' ' -f1)"
+      - name: Deploy uploaded Pages artifact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ inputs.artifact_id }}
+        run: python scripts/deploy_pages.py

@@ -17,11 +17,37 @@ def deploy():
     token_response.raise_for_status()
     endpoint = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/pages/deployments"
     headers = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}
-    # Submit only once. A lost response can occur after Pages has accepted the request.
+    # Pages needs the archive bytes as well as the finalized metadata row.
+    archive = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{artifact_id}/zip"
+    for _ in range(20):
+        response = requests.get(archive, headers=headers, allow_redirects=False, timeout=10)
+        if response.status_code == 302 and response.headers.get("Location"):
+            break
+        if response.status_code not in {404, 408, 429} and response.status_code < 500:
+            response.raise_for_status()
+            raise RuntimeError(f"Unexpected artifact download response: HTTP {response.status_code}")
+        time.sleep(3)
+    else:
+        raise TimeoutError(f"GitHub did not make artifact {artifact_id} downloadable")
+
+    # A terminal deployment_failed is safe to retry: Pages has explicitly
+    # stopped the previous attempt. Never retry a POST with an unknown outcome.
+    for attempt in range(3):
+        status = publish(endpoint, headers, artifact_id, token_response.json()["value"])
+        if status == "succeed":
+            return
+        if status != "deployment_failed" or attempt == 2:
+            raise RuntimeError(f"Pages reported {status} for artifact {artifact_id}")
+        delay = 15 * (attempt + 1)
+        print(f"Pages reported {status}; retrying in {delay}s", flush=True)
+        time.sleep(delay)
+
+
+def publish(endpoint, headers, artifact_id, id_token):
     created = requests.post(
         endpoint, headers=headers, timeout=30,
         json={"artifact_id": artifact_id, "pages_build_version": os.environ["GITHUB_SHA"],
-              "oidc_token": token_response.json()["value"]},
+              "oidc_token": id_token},
     )
     created.raise_for_status()
     deployment = created.json()
@@ -43,10 +69,10 @@ def deploy():
             if status == "succeed":
                 pending = False
                 print(f"Published {deployment['page_url']}")
-                return
+                return status
             if status in {"deployment_failed", "deployment_content_failed", "deployment_cancelled", "deployment_lost"}:
                 pending = False
-                raise RuntimeError(f"Pages reported {status} for artifact {artifact_id}")
+                return status
         raise TimeoutError(f"Pages did not finish publishing artifact {artifact_id} in ten minutes")
     finally:
         if pending:

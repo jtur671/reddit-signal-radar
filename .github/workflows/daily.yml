@@ -12,6 +12,7 @@ on:
         default: false
   workflow_call: {}           # callable by daily-backstop.yml when the cron is dropped
 permissions:
+  actions: read
   contents: write             # to commit history.json back
   pages: write
   id-token: write
@@ -20,6 +21,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   run:
+    outputs:
+      artifact_id: ${{ steps.pages_upload.outputs.artifact_id }}
     runs-on: ubuntu-latest
     # Actions pinned to commit SHAs, not tags: a tag is mutable, and this runner holds
     # every repo secret. Bump deliberately (`gh api repos/<a>/git/ref/tags/<v>`).
@@ -116,9 +119,9 @@ jobs:
         id: pages_upload
         with:
           path: out
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Deploy uploaded Pages artifact
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PAGES_ARTIFACT_ID: ${{ steps.pages_upload.outputs.artifact_id }}
-        run: python scripts/deploy_pages.py
+          name: ${{ github.run_attempt == 1 && 'github-pages' || format('github-pages-{0}', github.run_attempt) }}
+  deploy:
+    needs: run
+    uses: ./.github/workflows/publish-pages.yml
+    with:
+      artifact_id: ${{ needs.run.outputs.artifact_id }}
