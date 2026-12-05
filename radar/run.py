@@ -20,7 +20,8 @@ from radar.cramer import fetch_cramer
 from radar.composite import components_for, blend, DEFAULT_WEIGHTS
 from radar.score import score_aggregates, top_signals, assign_relative_states
 from radar.still_running import still_running
-from radar.sentiment import summarize, engagement_pct, daily_read, why_it_matters, recommend_buys
+from radar.sentiment import (PROVIDER_LABELS, configured_provider, daily_read, engagement_pct,
+                             recommend_buys, summarize, why_it_matters)
 from radar.enrich import enrich
 from radar.render import render_html, write_outputs
 from radar.email_report import send_email
@@ -47,6 +48,7 @@ def _enrich_ticker(s, by_ticker, about_cache, about_ua, themes, titles):
     s.name, s.about_desc, s.about_extract = info["name"], info["desc"], info["extract"]
     theme = s.themes[0] if s.themes else "stocks"
     s.headlines = news.headlines(s.ticker, a.name, about_ua)   # the catalyst behind the chatter
+    s.summary_provider = configured_provider() or "deepseek"
     s.summary = summarize(s.ticker, s.headlines, theme)        # WHY it's trending, from real news
 
 def main(argv=None) -> int:
@@ -298,8 +300,7 @@ def main(argv=None) -> int:
         sources["occ"] = ("degraded" if options_failures and occ_hits else
                           "down" if options_failures else "ok")
     health = assess_health(board, degrade.events(),
-                           bool(os.environ.get("DEEPSEEK_API_KEY")),
-                           sources=sources)
+                           provider=configured_provider(), sources=sources)
     health["date"] = run_day
     html = render_html(**_build_context(board, signals, run_day, corpus, refreshed,
                                         refreshed_iso, today_read, chips, detail_json,
@@ -657,6 +658,7 @@ def _build_context(board, signals, run_day, corpus_count, refreshed="", refreshe
     bull = max(board, key=lambda s: s.pct_bull, default=None)
     cooling = sorted([s for s in signals if s.state == "cooling"], key=lambda s: s.surprise)[:3]
     return dict(
+        provider_label=PROVIDER_LABELS.get(configured_provider(), "DeepSeek"),
         meta=dict(date=run_day, edition_no=1, corpus_count=f"{corpus_count/1000:.1f}k",
                   signals_tracked=len(board),
                   biggest_breakout=(f"{breakout.ticker} {_vel24(breakout)[0]}" if breakout else "—"),

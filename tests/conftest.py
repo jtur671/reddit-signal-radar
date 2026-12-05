@@ -108,6 +108,8 @@ def _no_real_dotenv(monkeypatch):
     local .env (real API keys) can never leak into tests and trigger live network calls."""
     import radar.run
     import radar.monitor
+    monkeypatch.delenv("KIMI_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.setattr(radar.run, "load_env", lambda *a, **k: None)
     monkeypatch.setattr(radar.monitor, "load_env", lambda *a, **k: None)
 

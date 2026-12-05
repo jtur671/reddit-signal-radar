@@ -18,15 +18,19 @@ from radar.models import summary_source
 SEVERE_PRICE_MISS = 0.5
 
 
-def assess(board, events: list[dict], deepseek_key_present: bool,
-           sources: dict | None = None) -> dict:
+def assess(board, events: list[dict], deepseek_key_present: bool = False,
+           sources: dict | None = None, *, provider: str = "") -> dict:
     """Health block for a finished run. `board` is the rendered top-N signal list
     (objects with .price and .summary); `events` is radar.degrade.events()."""
     severe: list[str] = []
     problems: list[str] = []
+    provider = provider or ("deepseek" if deepseek_key_present else "")
     coverage = dict(deepseek=0, headline=0, activity=0)
+    if provider:
+        coverage[provider] = 0
     for signal in board:
-        coverage[summary_source(signal)] += 1
+        source = summary_source(signal)
+        coverage[source] = coverage.get(source, 0) + 1
     sources = dict(sources or {})
 
     if not board:
@@ -39,21 +43,22 @@ def assess(board, events: list[dict], deepseek_key_present: bool,
         elif missing:
             problems.append(f"prices missing for {missing}/{len(board)} board names")
 
-        if deepseek_key_present:
-            if coverage["deepseek"] == 0:
+        if provider:
+            label = "Kimi" if provider == "kimi" else "DeepSeek"
+            if coverage[provider] == 0:
                 if coverage["headline"]:
                     problems.append(f"Showing related news headlines for {coverage['headline']}/{len(board)} "
-                                    "tickers because DeepSeek summaries are unavailable")
+                                    f"tickers because {label} summaries are unavailable")
                 else:
-                    severe.append("DeepSeek summaries and related headlines are unavailable for the entire board")
+                    severe.append(f"{label} summaries and related headlines are unavailable for the entire board")
 
-            if any(e["what"] == "deepseek billing" for e in events):
-                sources["deepseek"] = "down"
-            elif any(e["what"].startswith("deepseek") for e in events):
-                sources["deepseek"] = "degraded" if coverage["deepseek"] else "down"
-            elif coverage["deepseek"]:
-                sources["deepseek"] = "ok"
-
+            stopped = {f"{provider} billing", f"{provider} credentials", f"{provider} configuration"}
+            if any(e["what"] in stopped for e in events):
+                sources[provider] = "down"
+            elif any(e["what"].startswith(f"{provider} ") for e in events):
+                sources[provider] = "degraded" if coverage[provider] else "down"
+            elif coverage[provider]:
+                sources[provider] = "ok"
 
     problems += [f"{e['what']}" + (f" — {e['reason']}" if e.get("reason") else "")
                  for e in events]

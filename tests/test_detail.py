@@ -118,3 +118,19 @@ def test_unfunded_model_uses_published_news_and_keeps_picks_independent(monkeypa
     assert health["status"] == "degraded"
     assert health["summary_coverage"] == {"deepseek": 0, "headline": 1, "activity": 0}
     assert any("HTTP 402" in p for p in health["problems"])
+
+
+def test_kimi_summary_attribution_reaches_board_and_health(monkeypatch):
+    from radar.models import summary_source
+    from radar.health import assess
+
+    monkeypatch.setenv("KIMI_API_KEY", "test")
+    sig = _board_sig("AAA", summary="Earnings increased.")
+    sig.summary_provider = "kimi"
+    sig.price = 10
+    health = assess([sig], [], provider="kimi")
+    assert summary_source(sig) == "kimi"
+    assert health["summary_coverage"]["kimi"] == 1
+    assert health["sources"] == {"kimi": "ok"}
+    context = _build_context([sig], [sig], "2026-12-04", 100, early_plays=[{"ticker":"AAA"}])
+    assert "Kimi Early Plays" in render_html(**context)

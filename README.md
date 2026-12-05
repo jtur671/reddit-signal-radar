@@ -42,11 +42,11 @@ same-symbol NYSE equity instead of the crypto asset. A weekly job commits
 
 > Note: ApeWisdom provides mention counts + upvotes but **no directional (bull/bear)
 > sentiment** and no raw comment text — so the dashboard's "engagement" bar is an
-> upvotes-per-mention proxy. DeepSeek uses recent headlines for catalyst summaries.
-> When DeepSeek is unavailable, ticker cards and emails show a labelled headline
+> upvotes-per-mention proxy. The selected model uses recent headlines for catalyst summaries.
+> When AI summaries are unavailable, ticker cards and emails show a labelled headline
 > from the ticker's news feed. If news is unavailable they describe measured Reddit
 > activity. `data.json` reports each row's `summary_source`, and `health.json`
-> counts coverage by source. A billing failure pauses DeepSeek calls until the next
+> counts coverage by source. A billing failure pauses provider calls until the next
 > run. Early Plays requires a model response.
 > Tradestie fills that gap with real `ts_bull`/`ts_comments` for the tickers it covers
 > (WSB only); everything outside that coverage still relies on the engagement proxy.
@@ -59,7 +59,7 @@ full chains run ~1.6MB/symbol), an EDGAR full-text 8-K tripwire (fleet monitor `
 see **Monitor fleet** below), inverse-Cramer sentiment (`cramer`, vendored to
 `data/cramer_snapshot.json` on the data branch each run so the signal survives the
 upstream hobby repo disappearing), and Finnhub company headlines feeding the existing
-DeepSeek catalyst summaries when `FINNHUB_API_KEY` is set, falling back to the original
+model-generated catalyst summaries when `FINNHUB_API_KEY` is set, falling back to the original
 Google News RSS search otherwise. `data.json` gains a `signals` array (per board row:
 ticker, `composite` 0–100, a `components` breakdown — velocity/direction/engagement/
 short_pressure/options/events/cramer_inverse/attention, each 0–100 or `null` when a source
@@ -95,7 +95,7 @@ open out/index.html
 
 This runs the full pipeline (live ApeWisdom data), skips the email, and writes the
 dashboard to `out/index.html`. The pinned `openai` client is `>=1.59.0,<2` (used to talk
-to the DeepSeek-compatible API). Velocity/surprise only become meaningful after ~1–2 weeks
+to the Moonshot and DeepSeek APIs). Velocity/surprise only become meaningful after ~1–2 weeks
 of `history.json` has accumulated; early boards are "new"-heavy by design.
 
 ## Deploy (GitHub Actions)
@@ -104,7 +104,12 @@ The daily run is driven by `.github/workflows/daily.yml`.
 
 1. Create a GitHub repo and push this code.
 2. Enable **Settings → Pages → Source: GitHub Actions**.
-3. Add repo **Secrets**: `DEEPSEEK_API_KEY`, `RESEND_API_KEY`, `EMAIL_RECIPIENTS`
+3. Add the repository secret `KIMI_API_KEY` to select Moonshot Kimi K3.1 Pro.
+   The default endpoint is `https://api.moonshot.ai/v1`. For a mainland China
+   key set the repository variable `KIMI_API_REGION` to `cn` to select
+   `https://api.moonshot.cn/v1`. Local runs accept the same settings through
+   the environment or `.env`. Without a Kimi key the dashboard uses
+   `DEEPSEEK_API_KEY` when available. Set the delivery secrets `RESEND_API_KEY`, `EMAIL_RECIPIENTS`
    (and optionally `ALPACA_API_KEY` / `ALPACA_SECRET_KEY`, `FINNHUB_API_KEY`).
    `RESEND_FROM` is also optional — it defaults to Resend's `onboarding@resend.dev` test
    sender; set it to an address on a domain you've verified in Resend before adding real
