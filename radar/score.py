@@ -85,6 +85,7 @@ def score_aggregates(aggregates, history, cfg, run_day: str) -> list[Signal]:
         s = _finalize(a.ticker, float(a.mentions), mentions=a.mentions, distinct_authors=0,
                       bonus_basis=a.mentions, subreddits=[a.subreddit],
                       history=history, cfg=cfg, run_day=run_day, accel_pts=_accel_points(vel24))
+        s.is_crypto = a.is_crypto
         s.mentions_24h_ago = a.mentions_24h_ago
         s.vel_24h = vel24
         signals.append(s)

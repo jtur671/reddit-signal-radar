@@ -10,6 +10,7 @@ Pure parsing here; the network fetch never raises and returns [] on any failure.
 from __future__ import annotations
 
 import os
+import re
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -66,15 +67,26 @@ def parse_news(xml_text: str, now: datetime | None = None,
 
 
 def _google_headlines(ticker: str, name: str = "", ua: str = "reddit-signal-radar/0.1",
-                      retries: int = 2, sleep_s: float = 1.0) -> list[str]:
+                      retries: int = 2, sleep_s: float = 1.0, *, crypto=False) -> list[str]:
     """Recent news headlines for a ticker via Google News RSS. Never raises; [] on failure."""
-    url = GNEWS.format(q=build_query(ticker, name))
+    if crypto and not name:
+        return []
+    query = (urllib.parse.quote(f'"{name}" cryptocurrency', safe="") if crypto
+             else build_query(ticker, name))
+    url = GNEWS.format(q=query)
     last = ""
     for attempt in range(retries):
         try:
             r = requests.get(url, headers={"User-Agent": ua}, timeout=15)
             if r.status_code == 200:
-                return parse_news(r.text)
+                rows = parse_news(r.text)
+                if crypto:
+                    # For generic names such as Safe Haven, require the ticker too.
+                    token = ticker.removesuffix(".X")
+                    rows = [title for title in rows if name.casefold() in title.casefold()
+                            and (name.casefold() != "safe haven" or
+                                 re.search(rf"\b{re.escape(token)}\b", title, re.I))]
+                return rows
             last = f"HTTP {r.status_code}"
             if r.status_code in (429, 500, 502, 503):
                 time.sleep(sleep_s * (2 ** attempt)); continue
@@ -121,10 +133,12 @@ def finnhub_headlines(ticker: str, key: str, ua: str = "reddit-signal-radar/0.1"
 
 
 def headlines(ticker: str, name: str = "", ua: str = "reddit-signal-radar/0.1",
-              retries: int = 2, sleep_s: float = 1.0) -> list[str]:
+              retries: int = 2, sleep_s: float = 1.0, *, crypto=False) -> list[str]:
     """Recent headlines: Finnhub when a key is configured (richer, per-symbol),
     Google News RSS otherwise or as fallback. Same signature as before."""
     key = os.environ.get("FINNHUB_API_KEY", "").strip()
+    if crypto:
+        return _google_headlines(ticker, name, ua, retries, sleep_s, crypto=True)
     if key:
         got = finnhub_headlines(ticker, key, ua)
         if got:

@@ -42,3 +42,20 @@ def test_summarize_returns_blank_without_headlines(monkeypatch):
     from radar.sentiment import summarize
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-x")
     assert summarize("HPE", [], "tech") == ""          # no headlines -> no catalyst claim
+
+
+def test_crypto_search_uses_asset_name_and_excludes_equity_news(monkeypatch):
+    import radar.news as news
+    from types import SimpleNamespace
+    from urllib.parse import unquote
+    monkeypatch.setenv("FINNHUB_API_KEY", "test-key")
+    urls = []
+    def get(url, **kwargs):
+        urls.append(unquote(url))
+        return SimpleNamespace(status_code=200, text="""<rss><channel>
+          <item><title>Amazon is a top safe haven stock</title></item>
+          <item><title>Safe Haven (SHA) crypto token update</title></item>
+          </channel></rss>""")
+    monkeypatch.setattr(news.requests, "get", get)
+    assert news.headlines("SHA", "Safe Haven", crypto=True) == ["Safe Haven (SHA) crypto token update"]
+    assert len(urls) == 1 and '"Safe Haven" cryptocurrency' in urls[0]

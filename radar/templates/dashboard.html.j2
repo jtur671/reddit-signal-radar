@@ -329,7 +329,7 @@ tr[data-ticker]{cursor:pointer}
   <div class="card{% if m.css %} {{ m.css }}{% endif %}" data-themes="{{ m.themes_attr }}" data-ticker="{{ m.ticker }}">
     <div class="hd">
       <span class="rk">№{{ m.rank }}</span><span class="tk">{{ m.ticker }}</span><span class="tag {% if m.css == 'cool' %}t-cool{% elif m.css == 'live' %}t-new{% else %}t-sus{% endif %}">{{ m.state_label }}</span>{% if m.composite is defined and m.composite is not none %}<span class="cmp" title="composite score">{{ m.composite }}<span style="font-size:9px;color:var(--faint)">/100</span></span>{% endif %}{% if m.uoa %}<span class="tag t-uoa" title="unusual options activity — day volume outsized vs open interest">UOA</span>{% endif %}{% if m.cramer %}<span class="tag t-cramer" title="latest Mad Money call — the composite fades it">CRAMER: {{ m.cramer|replace("_", " ") }}</span>{% endif %}
-      <div class="px"><div class="v {% if m.pct_change is not none and m.pct_change < 0 %}down{% else %}up{% endif %}">{% if m.price is none %}—{% else %}${{ "%.2f"|format(m.price) }}{% endif %} {% if m.pct_change is none %}{% elif m.pct_change < 0 %}▼{{ "%.1f"|format(m.pct_change|abs) }}%{% else %}▲{{ "%.1f"|format(m.pct_change) }}%{% endif %}</div><div class="th">{{ m.theme }}</div></div>
+      <div class="px"><div class="v {% if m.pct_change is not none and m.pct_change < 0 %}down{% else %}up{% endif %}">{% if m.price is none %}—{% else %}${{ ("%.5g" if 0 < m.price < 0.01 else "%.2f")|format(m.price) }}{% endif %} {% if m.pct_change is none %}{% elif m.pct_change < 0 %}▼{{ "%.1f"|format(m.pct_change|abs) }}%{% else %}▲{{ "%.1f"|format(m.pct_change) }}%{% endif %}</div><div class="th">{{ m.theme }}</div></div>
     </div>
     <div class="row">
       <div class="metric"><div class="mv">{{ m.mentions }}</div><div class="ml">mentions</div></div>
@@ -373,7 +373,7 @@ tr[data-ticker]{cursor:pointer}
   <div class="card{% if r.css %} {{ r.css }}{% endif %}" data-themes="{{ r.themes_attr }}" data-ticker="{{ r.ticker }}">
     <div class="hd">
       <span class="rk">№{{ r.rank }}</span><span class="tk">{{ r.ticker }}</span><span class="tag t-sus">running {{ r.days_running }}d</span>
-      <div class="px"><div class="v {% if r.pct_change is not none and r.pct_change < 0 %}down{% else %}up{% endif %}">{% if r.price is none %}—{% else %}${{ "%.2f"|format(r.price) }}{% endif %} {% if r.pct_change is none %}{% elif r.pct_change < 0 %}▼{{ "%.1f"|format(r.pct_change|abs) }}%{% else %}▲{{ "%.1f"|format(r.pct_change) }}%{% endif %}</div><div class="th">{{ r.theme }}</div></div>
+      <div class="px"><div class="v {% if r.pct_change is not none and r.pct_change < 0 %}down{% else %}up{% endif %}">{% if r.price is none %}—{% else %}${{ ("%.5g" if 0 < r.price < 0.01 else "%.2f")|format(r.price) }}{% endif %} {% if r.pct_change is none %}{% elif r.pct_change < 0 %}▼{{ "%.1f"|format(r.pct_change|abs) }}%{% else %}▲{{ "%.1f"|format(r.pct_change) }}%{% endif %}</div><div class="th">{{ r.theme }}</div></div>
     </div>
     <div class="row">
       <div class="metric"><div class="mv">{{ r.mentions }}</div><div class="ml">mentions</div></div>

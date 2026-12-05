@@ -57,3 +57,18 @@ def test_fetch_merges_filters(monkeypatch):
     aggs = {a.ticker: a for a in fetch_mentions(cfg)}
     assert aggs["BTC"].mentions == 7             # crypto suffix stripped
     assert aggs["NVDA"].mentions == 11           # summed across filters (10 + 1)
+
+
+def test_equity_and_distinct_dot_x_token_do_not_share_mentions(monkeypatch):
+    import radar.apewisdom as aw
+    from types import SimpleNamespace
+    def feed(url, *args):
+        crypto = "all-crypto" in url
+        return {"results": [{"ticker": "OG.X" if crypto else "OG", "mentions": 9 if crypto else 3,
+                             "name": "OG Fan Token" if crypto else "Onion Global"}]}
+    monkeypatch.setattr(aw, "_get", feed)
+    cfg = SimpleNamespace(apewisdom=SimpleNamespace(filters=["all-crypto", "all-stocks"],
+                                                     max_pages=1, sleep_seconds=0))
+    rows = {a.ticker: a for a in aw.fetch_mentions(cfg)}
+    assert (rows["OG.X"].mentions, rows["OG.X"].is_crypto) == (9, True)
+    assert (rows["OG"].mentions, rows["OG"].is_crypto) == (3, False)

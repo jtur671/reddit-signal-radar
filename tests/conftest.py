@@ -214,6 +214,7 @@ def _no_live_quotes_or_summaries(monkeypatch):
     import radar.pageviews
     import radar.short_interest
     monkeypatch.setattr(radar.enrich, "_yf_quote", lambda symbol: None)
+    monkeypatch.setattr(radar.enrich, "_crypto_markets", lambda symbols: [])
     monkeypatch.setattr(radar.about, "fetch_summary", lambda *a, **k: None)
     monkeypatch.setattr(radar.tickermap, "_get_json", lambda *a, **k: None)
     monkeypatch.setattr(radar.pageviews, "requests", _NoNetRequests())

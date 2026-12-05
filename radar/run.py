@@ -38,16 +38,19 @@ def _enrich_ticker(s, by_ticker, about_cache, about_ua, themes, titles):
     `titles` is the ticker -> exact Wikipedia article title map. A ticker missing from
     it gets no description and makes no request — never a name-based guess."""
     a = by_ticker.get(s.ticker)
-    s.themes = themes.themes_for(s.ticker)
+    s.themes = ["Crypto"] if s.is_crypto else themes.themes_for(s.ticker)
     if a is None:
         return
     s.upvotes = a.upvotes
     s.pct_bull = engagement_pct(a.upvotes, a.mentions)   # engagement proxy (not directional)
-    info = about.describe(s.ticker, a.name, titles.get(s.ticker),
-                          about_cache, about_ua)          # 'what is this company'
-    s.name, s.about_desc, s.about_extract = info["name"], info["desc"], info["extract"]
+    if s.is_crypto:
+        s.name = a.name
+        s.headlines = news.headlines(s.ticker, a.name, about_ua, crypto=True)
+    else:
+        info = about.describe(s.ticker, a.name, titles.get(s.ticker), about_cache, about_ua)
+        s.name, s.about_desc, s.about_extract = info["name"], info["desc"], info["extract"]
+        s.headlines = news.headlines(s.ticker, a.name, about_ua)
     theme = s.themes[0] if s.themes else "stocks"
-    s.headlines = news.headlines(s.ticker, a.name, about_ua)   # the catalyst behind the chatter
     s.summary_provider = configured_provider() or "deepseek"
     s.summary = summarize(s.ticker, s.headlines, theme)        # WHY it's trending, from real news
 
@@ -80,7 +83,7 @@ def main(argv=None) -> int:
     # Tag themes on a wider slice than the board so every category in Today's Read
     # can find its strongest representative even when it's off the top-15 board.
     for s in signals[:50]:
-        s.themes = themes.themes_for(s.ticker)
+        s.themes = ["Crypto"] if s.is_crypto else themes.themes_for(s.ticker)
 
     by_ticker = {a.ticker: a for a in aggregates}
     about_cache = about.load_cache("data/about.json")
@@ -107,7 +110,7 @@ def main(argv=None) -> int:
     early_plays = _early_plays(board)                  # DeepSeek 'get in early' buy ideas (fail-closed)
     if early_plays and not args.dry_run:
         try:                                            # log the call — the track record
-            crypto_tickers = {t for t, a in by_ticker.items() if a.subreddit == "all-crypto"}
+            crypto_tickers = {t for t, a in by_ticker.items() if a.is_crypto}
             append_picks("data/plays_log.json", run_day, early_plays,
                          {s.ticker: s for s in board}, crypto_tickers=crypto_tickers)
         except Exception as e:
@@ -120,13 +123,14 @@ def main(argv=None) -> int:
         history.record(run_day, s.ticker, s.weighted_today, s.mentions, s.distinct_authors,
                        s.pct_bull, s.score, s.state)
     ts_by = {r.ticker: r for r in ts_rows}
-    for s in signals:
+    equity_signals = [s for s in signals if not s.is_crypto]
+    for s in equity_signals:
         r = ts_by.get(s.ticker)
         if r:
             history.annotate(run_day, s.ticker,
                              ts_bull=tradestie.bull_pct(r.score), ts_comments=r.comments)
     short_ratios, _shorts_day = fetch_short_ratios(cfg, run_day)   # fail-soft {} on outage
-    for s in signals:
+    for s in equity_signals:
         r = short_ratios.get(s.ticker)
         if r is not None:
             s.short_ratio = round(r, 4)
@@ -137,7 +141,7 @@ def main(argv=None) -> int:
     occ_hits = 0
     options_failures = 0
     top_movers = board[:int(getattr(cboe_cfg, "top_n", 10))]
-    cboe_slice = [s for s in top_movers if by_ticker[s.ticker].subreddit != "all-crypto"]
+    cboe_slice = [s for s in top_movers if not s.is_crypto]
     consecutive_failures = 0
     for i, s in enumerate(cboe_slice):
         stats = occ.stats(s.ticker) if occ else option_stats(s.ticker, cfg)
@@ -170,7 +174,7 @@ def main(argv=None) -> int:
         history.annotate(run_day, s.ticker, pc_ratio=s.pc_ratio, uoa=s.uoa,
                          options_source=s.options_source, options_volume_date=s.options_volume_date)
     cramer_by = fetch_cramer(cfg, run_day) if not args.dry_run else {}
-    for s in signals:
+    for s in equity_signals:
         c = cramer_by.get(s.ticker)
         if c:
             s.cramer = c
@@ -191,6 +195,8 @@ def main(argv=None) -> int:
     attention_names = board + still
     pv_titles = {}
     for s in attention_names:
+        if s.is_crypto:
+            continue
         title = ((about_cache.get(s.ticker) or {}).get("title")
                  or ticker_titles.get(s.ticker))
         if title:                                   # unmapped + undescribed -> no request
@@ -214,6 +220,8 @@ def main(argv=None) -> int:
         s.pageviews = raw_views.get(s.ticker)
         history.annotate(run_day, s.ticker, attention=s.attention, pageviews=s.pageviews)
     for s in board:
+        if s.is_crypto:
+            continue
         row = si_rows.get(s.ticker) or {}
         if si_as_of and row.get("days_to_cover") is not None:
             # The number and its date travel together or not at all, in BOTH directions.
@@ -241,7 +249,8 @@ def main(argv=None) -> int:
                if getattr(comp_cfg, "weights", None) else dict(DEFAULT_WEIGHTS))
     ts_by_bull = {r.ticker: tradestie.bull_pct(r.score) for r in ts_rows}
     for s in board:
-        s.components = components_for(s, board, ts_by_bull.get(s.ticker), alert_direction)
+        s.components = components_for(s, board, None if s.is_crypto else ts_by_bull.get(s.ticker),
+                                      {} if s.is_crypto else alert_direction)
         s.composite, _used = blend(s.components, weights)
     detail_json = _detail_blob(board + still, history, run_day, reddit_subs)
     sources = {                                        # shown as footer LEDs + published in health
@@ -308,7 +317,7 @@ def main(argv=None) -> int:
                                         still=still, alerts=alerts, scorecard=scorecard,
                                         sources=health["sources"]))
     payload = {"board": [s.ticker for s in board], "health": health,
-               "signals": [dict(ticker=s.ticker, composite=s.composite,
+               "signals": [dict(ticker=s.ticker, is_crypto=s.is_crypto, composite=s.composite,
                                 components=s.components,
                                 summary=_display_summary(s), summary_source=summary_source(s),
                                 short_ratio=s.short_ratio, pc_ratio=s.pc_ratio,
@@ -320,7 +329,8 @@ def main(argv=None) -> int:
                                 short_interest_shares=s.short_interest_shares,
                                 short_interest_as_of=s.short_interest_as_of,
                                 mentions=s.mentions, score=round(s.score, 2),
-                                state=s.state, price=s.price)
+                                state=s.state, price=s.price, price_asset_id=s.price_asset_id,
+                                price_as_of=s.price_as_of)
                            for s in board],
                "weights": weights}
     if scorecard:

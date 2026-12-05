@@ -53,6 +53,9 @@ class Signal:
     days_to_cover: float | None = None      # FINRA short interest, context only
     short_interest_shares: int | None = None
     short_interest_as_of: str | None = None # settlement date -- render it ALWAYS
+    is_crypto: bool = False
+    price_asset_id: str | None = None
+    price_as_of: str | None = None
     options_source: str | None = None
     options_volume_date: str | None = None
     pc_ratio: float | None = None     # CBOE put/call volume ratio (top movers only)

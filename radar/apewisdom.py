@@ -21,6 +21,11 @@ class Aggregate:
     mentions_24h_ago: int
     upvotes: int
     subreddit: str            # the ApeWisdom filter this row came from
+    crypto: bool | None = None
+
+    @property
+    def is_crypto(self):
+        return self.crypto if self.crypto is not None else self.subreddit == "all-crypto"
 
 
 def _as_int(v) -> int:
@@ -41,7 +46,8 @@ def parse_feed(raw: dict, source: str) -> list[Aggregate]:
         if not isinstance(r, dict):
             continue
         tok = str(r.get("ticker") or "").upper().strip()
-        if tok.endswith(".X"):                  # ApeWisdom crypto suffix (BTC.X) -> bare symbol
+        crypto = tok.endswith(".X")
+        if crypto:                  # ApeWisdom crypto suffix (BTC.X) -> bare symbol
             tok = tok[:-2]
         if not tok:
             continue
@@ -51,7 +57,7 @@ def parse_feed(raw: dict, source: str) -> list[Aggregate]:
             mentions=_as_int(r.get("mentions")),
             mentions_24h_ago=_as_int(r.get("mentions_24h_ago")),
             upvotes=_as_int(r.get("upvotes")),
-            subreddit=source,
+            subreddit=source, crypto=crypto,
         ))
     return out
 
@@ -78,7 +84,7 @@ def fetch_mentions(cfg) -> list[Aggregate]:
     max_pages = int(getattr(cfg.apewisdom, "max_pages", 2))
     retries = int(getattr(cfg.apewisdom, "max_retries", 3))
     sleep_s = float(getattr(cfg.apewisdom, "sleep_seconds", 1.0))
-    merged: dict[str, Aggregate] = {}
+    merged: dict[tuple[str, bool], Aggregate] = {}
     for filt in filters:
         for page in range(1, max_pages + 1):
             url = f"https://apewisdom.io/api/v1.0/filter/{filt}/page/{page}"
@@ -90,11 +96,15 @@ def fetch_mentions(cfg) -> list[Aggregate]:
             if not rows:
                 break
             for a in rows:
-                m = merged.get(a.ticker)
+                key = (a.ticker, a.is_crypto)
+                m = merged.get(key)
                 if m is None:
-                    merged[a.ticker] = a
+                    merged[key] = a
                 else:
                     m.mentions += a.mentions
                     m.upvotes += a.upvotes
                     m.mentions_24h_ago += a.mentions_24h_ago
+    for (ticker, crypto), asset in merged.items():
+        if crypto and (ticker, False) in merged:
+            asset.ticker = ticker + ".X"     # preserve the two distinct board identities
     return list(merged.values())

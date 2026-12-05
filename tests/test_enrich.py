@@ -85,3 +85,26 @@ def test_priced_board_stays_quiet(monkeypatch, capsys):
     monkeypatch.setattr(e, "_yf_quote", lambda s: (1.0, 2.0))
     enrich([types.SimpleNamespace(ticker="AAA", price=0, pct_change=0)])
     assert "DEGRADED" not in capsys.readouterr().err
+
+
+def test_tokens_use_fresh_matching_name_and_symbol_without_equity_fallback(monkeypatch):
+    from datetime import datetime, timezone
+    from radar.models import Signal
+    now = datetime.now(timezone.utc).isoformat()
+    def quote(symbol, name, price, stamp=now):
+        return dict(id=name.lower(), symbol=symbol, name=name, current_price=price,
+                    price_change_percentage_24h=2.1, last_updated=stamp)
+    rows = [quote("sol", "Solana", 56.4), quote("sol", "Binance-Peg SOL", 76),
+            quote("qc", "Qcash", 0.10, "2023-05-14T00:00:00Z"),
+            quote("qc", "Quantum Cats", 0.66), quote("ftx", "FintruX", 0.00026),
+            quote("og", "OG Fan Token", 1.29), quote("sha", "Safe Haven", 0.000065)]
+    monkeypatch.setattr(_e, "_crypto_markets", lambda symbols: rows)
+    equity_lookups = []
+    monkeypatch.setattr(_e, "_yf_quote", lambda symbol: equity_lookups.append(symbol))
+    assets = {(t, n): Signal(ticker=t, name=n, is_crypto=True) for t, n in
+              [("SOL", "Solana"), ("QC", "Qcash"), ("FTX", "FintruX Network"),
+               ("OG.X", "OG Fan Token"), ("SHA", "Safe Haven")]}
+    enrich(assets.values())
+    assert [s.price for s in assets.values()] == [56.4, None, 0.00026, 1.29, 0.000065]
+    assert not equity_lookups
+    assert assets["FTX", "FintruX Network"].price_as_of == now
