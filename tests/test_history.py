@@ -157,3 +157,23 @@ def test_a_non_utf8_history_does_not_kill_the_run(tmp_path):
     assert h.days_for("IREN") == {}
     assert any("history" in e["what"] for e in degrade.events()), \
         "an unreadable history must warn, not vanish"
+
+
+def test_split_crypto_identity_survives_next_day_and_pruning(tmp_path):
+    path = tmp_path / "history.json"
+    history = History.load(path)
+    legacy = {"2026-12-02": {"weighted": 9, "raw": 9}}
+    history.data["OG"] = legacy.copy()
+    # Collision day, with crypto mentions even below the scoring noise floor.
+    assert history.crypto_ticker("OG.X") == "OG.X"
+    history.prune("2026-12-04", 90)
+    history.save()
+    next_day = History.load(path)
+    # Crypto-only next day: incoming feed uses the bare ticker again.
+    assert next_day.crypto_ticker("OG") == "OG.X"
+    assert next_day.data["OG"] == legacy and next_day.data["OG.X"] == {}
+    next_day.record("2026-12-05", "OG.X", 12, 12, 0, 0, 0, "new")
+    next_day.prune("2027-04-01", 90)
+    assert next_day.crypto_ticker("OG") == "OG.X"
+    assert next_day.data == {"OG.X": {}}
+    assert next_day.crypto_ticker("ETH") == "ETH"

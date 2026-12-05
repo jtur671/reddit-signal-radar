@@ -77,6 +77,14 @@ class History:
             return cls(p, {})
         return cls(p, data)
 
+    def crypto_ticker(self, ticker: str) -> str:
+        """Reserve the split identity even when its first count falls below the noise floor."""
+        if ticker.endswith(".X"):
+            self.data.setdefault(ticker, {})
+            return ticker
+        split = ticker + ".X"
+        return split if split in self.data else ticker
+
     def days_for(self, ticker: str) -> dict:
         return self.data.get(ticker, {})
 
@@ -129,7 +137,8 @@ class History:
         for ticker in list(self.data):
             self.data[ticker] = {d: v for d, v in self.data[ticker].items()
                                  if date.fromisoformat(d).toordinal() >= cutoff}
-            if not self.data[ticker]:
+            # Empty split keys retain identity after their rolling observations expire.
+            if not self.data[ticker] and not ticker.endswith(".X"):
                 del self.data[ticker]
 
     def save(self):

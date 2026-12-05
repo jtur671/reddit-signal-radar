@@ -69,6 +69,9 @@ def main(argv=None) -> int:
     history = History.load("data/history.json")
 
     aggregates = fetch_mentions(cfg)                    # ApeWisdom; never raises
+    for aggregate in aggregates:
+        if aggregate.is_crypto:
+            aggregate.ticker = history.crypto_ticker(aggregate.ticker)
     ts_rows = tradestie.fetch_wsb(cfg)                  # directional sentiment (fail-soft)
     board_source = "apewisdom"
     if not aggregates and ts_rows:                      # ApeWisdom down -> partial WSB board
