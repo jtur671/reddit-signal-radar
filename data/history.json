@@ -1059,6 +1059,8 @@
 "score": 2.23,
 "short_ratio": 0.3985,
 "state": "cooling",
+"ts_bull": 93.8,
+"ts_comments": 1,
 "weighted": 11.0
 }
 },
@@ -2344,11 +2346,11 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 14,
-"score": 8.93,
+"raw": 13,
+"score": 7.99,
 "short_ratio": 0.6125,
 "state": "cooling",
-"weighted": 14.0
+"weighted": 13.0
 }
 },
 "AM": {
@@ -3027,17 +3029,13 @@
 "2026-12-17": {
 "attention": 50.0,
 "authors": 0,
-"options_source": "occ",
-"options_volume_date": "2026-12-16",
 "pageviews": 110,
-"pc_ratio": 0.757,
-"pct_bull": 20.0,
-"raw": 34,
-"score": 14.84,
+"pct_bull": 29.0,
+"raw": 29,
+"score": 10.12,
 "short_ratio": 0.655,
-"state": "hot",
-"uoa": false,
-"weighted": 34.0
+"state": "sustained",
+"weighted": 29.0
 }
 },
 "AMAT": {
@@ -4272,17 +4270,15 @@
 "weighted": 113.0
 },
 "2026-12-17": {
-"attention": 38.19,
 "authors": 0,
-"pageviews": 1494,
-"pct_bull": 22.0,
-"raw": 96,
-"score": 9.04,
+"pct_bull": 0.0,
+"raw": 80,
+"score": 6.29,
 "short_ratio": 0.4517,
 "state": "cooling",
-"ts_bull": 64.6,
-"ts_comments": 1,
-"weighted": 96.0
+"ts_bull": 52.1,
+"ts_comments": 7,
+"weighted": 80.0
 }
 },
 "AMD.X": {},
@@ -5152,13 +5148,13 @@
 "authors": 0,
 "cramer": "buy",
 "pct_bull": 0.0,
-"raw": 17,
-"score": 4.15,
+"raw": 14,
+"score": 2.78,
 "short_ratio": 0.3109,
 "state": "cooling",
-"ts_bull": 83.4,
-"ts_comments": 2,
-"weighted": 17.0
+"ts_bull": 77.2,
+"ts_comments": 3,
+"weighted": 14.0
 }
 },
 "AMZN.X": {},
@@ -5720,13 +5716,13 @@
 "options_volume_date": "2026-12-16",
 "pageviews": null,
 "pc_ratio": 0.0,
-"pct_bull": 37.0,
-"raw": 17,
-"score": 19.05,
+"pct_bull": 40.0,
+"raw": 19,
+"score": 22.11,
 "short_ratio": 0.3128,
 "state": "hot",
 "uoa": false,
-"weighted": 17.0
+"weighted": 19.0
 }
 },
 "APLD": {
@@ -7471,11 +7467,11 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 11,
-"score": 3.05,
+"raw": 10,
+"score": 3.33,
 "short_ratio": 0.6332,
 "state": "cooling",
-"weighted": 11.0
+"weighted": 10.0
 }
 },
 "ATM": {
@@ -9070,6 +9066,7 @@
 "weighted": 10.0
 }
 },
+"BRO.X": {},
 "BSP": {
 "2026-10-15": {
 "attention": 100.0,
@@ -9857,11 +9854,11 @@
 "attention": null,
 "authors": 0,
 "pageviews": null,
-"pct_bull": 58.0,
-"raw": 289,
-"score": 16.04,
-"state": "sustained",
-"weighted": 289.0
+"pct_bull": 63.0,
+"raw": 244,
+"score": 12.33,
+"state": "cooling",
+"weighted": 244.0
 }
 },
 "BULL": {
@@ -12578,11 +12575,11 @@
 "authors": 0,
 "cramer": "buy",
 "pct_bull": 0.0,
-"raw": 14,
-"score": 3.26,
+"raw": 13,
+"score": 3.65,
 "short_ratio": 0.5828,
 "state": "cooling",
-"weighted": 14.0
+"weighted": 13.0
 }
 },
 "CSCO": {
@@ -12997,6 +12994,21 @@
 "short_ratio": 0.4397,
 "state": "sustained",
 "weighted": 13.0
+},
+"2026-12-17": {
+"attention": null,
+"authors": 0,
+"options_source": "occ",
+"options_volume_date": "2026-12-16",
+"pageviews": 2,
+"pc_ratio": 364.0,
+"pct_bull": 31.0,
+"raw": 11,
+"score": 14.4,
+"short_ratio": 0.4976,
+"state": "hot",
+"uoa": false,
+"weighted": 11.0
 }
 },
 "DE": {
@@ -14567,13 +14579,17 @@
 "2026-12-17": {
 "attention": 55.56,
 "authors": 0,
+"options_source": "occ",
+"options_volume_date": "2026-12-16",
 "pageviews": 77,
-"pct_bull": 44.0,
-"raw": 59,
-"score": 11.57,
+"pc_ratio": 0.02,
+"pct_bull": 49.0,
+"raw": 65,
+"score": 14.61,
 "short_ratio": 0.62,
-"state": "sustained",
-"weighted": 59.0
+"state": "hot",
+"uoa": false,
+"weighted": 65.0
 }
 },
 "ECC": {
@@ -14730,10 +14746,10 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 16,
-"score": 6.86,
+"raw": 13,
+"score": 4.41,
 "state": "cooling",
-"weighted": 16.0
+"weighted": 13.0
 }
 },
 "ES": {
@@ -15830,13 +15846,17 @@
 "2026-12-17": {
 "attention": 51.18,
 "authors": 0,
+"options_source": "occ",
+"options_volume_date": "2026-12-16",
 "pageviews": 62,
-"pct_bull": 15.0,
-"raw": 44,
-"score": 12.81,
+"pc_ratio": 0.304,
+"pct_bull": 19.0,
+"raw": 47,
+"score": 14.34,
 "short_ratio": 0.4115,
 "state": "sustained",
-"weighted": 44.0
+"uoa": false,
+"weighted": 47.0
 }
 },
 "ETH": {
@@ -16566,10 +16586,10 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 32,
-"score": 8.34,
+"raw": 28,
+"score": 5.87,
 "state": "cooling",
-"weighted": 32.0
+"weighted": 28.0
 }
 },
 "ETN.X": {},
@@ -20209,13 +20229,13 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 62,
-"score": 5.26,
+"raw": 46,
+"score": 2.37,
 "short_ratio": 0.3872,
 "state": "cooling",
-"ts_bull": 71.2,
-"ts_comments": 2,
-"weighted": 62.0
+"ts_bull": 71.8,
+"ts_comments": 3,
+"weighted": 46.0
 }
 },
 "GOOGL": {
@@ -21147,11 +21167,13 @@
 "authors": 0,
 "cramer": "strong_buy",
 "pct_bull": 0.0,
-"raw": 51,
-"score": 6.85,
+"raw": 34,
+"score": 1.6,
 "short_ratio": 0.3295,
 "state": "cooling",
-"weighted": 51.0
+"ts_bull": 73.4,
+"ts_comments": 2,
+"weighted": 34.0
 }
 },
 "GP": {
@@ -21805,6 +21827,20 @@
 "score": 8.29,
 "short_ratio": 0.4566,
 "state": "cooling",
+"weighted": 10.0
+},
+"2026-12-17": {
+"attention": 67.45,
+"authors": 0,
+"cramer": "buy_on_pullback",
+"pageviews": 498,
+"pct_bull": 19.0,
+"raw": 10,
+"score": 11.33,
+"short_ratio": 0.272,
+"state": "cooling",
+"ts_bull": 56.0,
+"ts_comments": 2,
 "weighted": 10.0
 }
 },
@@ -23352,13 +23388,13 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 22,
-"score": 8.6,
+"raw": 14,
+"score": 4.03,
 "short_ratio": 0.3783,
 "state": "cooling",
 "ts_bull": 71.0,
 "ts_comments": 1,
-"weighted": 22.0
+"weighted": 14.0
 }
 },
 "INTU": {
@@ -24229,6 +24265,15 @@
 "short_ratio": 0.8113,
 "state": "cooling",
 "weighted": 13.0
+},
+"2026-12-17": {
+"authors": 0,
+"pct_bull": 0.0,
+"raw": 10,
+"score": 6.77,
+"short_ratio": 0.7397,
+"state": "cooling",
+"weighted": 10.0
 }
 },
 "IQ.X": {
@@ -25453,11 +25498,11 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 27,
-"score": 5.17,
+"raw": 23,
+"score": 2.32,
 "short_ratio": 0.7151,
 "state": "cooling",
-"weighted": 27.0
+"weighted": 23.0
 }
 },
 "IT.X": {
@@ -29448,6 +29493,23 @@
 "short_ratio": 0.5182,
 "state": "cooling",
 "weighted": 13.0
+},
+"2026-12-17": {
+"attention": 59.99,
+"authors": 0,
+"options_source": "occ",
+"options_volume_date": "2026-12-16",
+"pageviews": 217,
+"pc_ratio": 0.456,
+"pct_bull": 19.0,
+"raw": 54,
+"score": 60.57,
+"short_ratio": 0.5498,
+"state": "hot",
+"ts_bull": 39.4,
+"ts_comments": 12,
+"uoa": false,
+"weighted": 54.0
 }
 },
 "MRVL": {
@@ -30880,13 +30942,13 @@
 "authors": 0,
 "cramer": "buy",
 "pct_bull": 0.0,
-"raw": 27,
-"score": 2.68,
+"raw": 18,
+"score": -0.13,
 "short_ratio": 0.3053,
 "state": "cooling",
-"ts_bull": 77.0,
-"ts_comments": 2,
-"weighted": 27.0
+"ts_bull": 69.5,
+"ts_comments": 3,
+"weighted": 18.0
 }
 },
 "MSOS": {
@@ -31557,17 +31619,13 @@
 "2026-12-17": {
 "attention": 67.53,
 "authors": 0,
-"options_source": "occ",
-"options_volume_date": "2026-12-16",
 "pageviews": 617,
-"pc_ratio": 0.807,
 "pct_bull": 17.0,
-"raw": 64,
-"score": 15.69,
+"raw": 44,
+"score": 6.29,
 "short_ratio": 0.3164,
-"state": "hot",
-"uoa": false,
-"weighted": 64.0
+"state": "cooling",
+"weighted": 44.0
 }
 },
 "MSTR.X": {
@@ -31651,11 +31709,11 @@
 "attention": null,
 "authors": 0,
 "pageviews": null,
-"pct_bull": 51.0,
-"raw": 21,
-"score": 14.15,
+"pct_bull": 59.0,
+"raw": 16,
+"score": 11.4,
 "state": "sustained",
-"weighted": 21.0
+"weighted": 16.0
 }
 },
 "MT.X": {},
@@ -32788,15 +32846,15 @@
 "options_volume_date": "2026-12-16",
 "pageviews": 1358,
 "pc_ratio": 0.726,
-"pct_bull": 23.0,
-"raw": 302,
-"score": 20.16,
+"pct_bull": 22.0,
+"raw": 318,
+"score": 19.35,
 "short_ratio": 0.3171,
 "state": "hot",
-"ts_bull": 50.0,
-"ts_comments": 1,
+"ts_bull": 52.4,
+"ts_comments": 16,
 "uoa": false,
-"weighted": 302.0
+"weighted": 318.0
 }
 },
 "MX": {
@@ -33803,14 +33861,18 @@
 "weighted": 19.0
 },
 "2026-12-17": {
+"attention": 41.55,
 "authors": 0,
 "cramer": "caution_concern",
-"pct_bull": 0.0,
-"raw": 19,
-"score": 4.83,
+"pageviews": 409,
+"pct_bull": 12.0,
+"raw": 37,
+"score": 11.11,
 "short_ratio": 0.387,
 "state": "cooling",
-"weighted": 19.0
+"ts_bull": 75.0,
+"ts_comments": 2,
+"weighted": 37.0
 }
 },
 "NET": {
@@ -35369,6 +35431,16 @@
 "short_ratio": 0.1464,
 "state": "cooling",
 "weighted": 14.0
+},
+"2026-12-17": {
+"authors": 0,
+"cramer": "wait_hold_neutral",
+"pct_bull": 0.0,
+"raw": 10,
+"score": 6.1,
+"short_ratio": 0.1448,
+"state": "cooling",
+"weighted": 10.0
 }
 },
 "NOW.X": {
@@ -36630,16 +36702,18 @@
 "weighted": 1059.0
 },
 "2026-12-17": {
+"attention": 34.45,
 "authors": 0,
 "cramer": "wait_hold_neutral",
-"pct_bull": 0.0,
-"raw": 824,
-"score": 8.33,
+"pageviews": 8801,
+"pct_bull": 25.0,
+"raw": 868,
+"score": 9.74,
 "short_ratio": 0.2596,
 "state": "cooling",
-"ts_bull": 50.3,
-"ts_comments": 17,
-"weighted": 824.0
+"ts_bull": 50.5,
+"ts_comments": 78,
+"weighted": 868.0
 }
 },
 "NVDA.X": {},
@@ -38545,11 +38619,11 @@
 "authors": 0,
 "cramer": "caution_concern",
 "pct_bull": 0.0,
-"raw": 23,
-"score": -11.0,
+"raw": 19,
+"score": -13.03,
 "short_ratio": 0.3564,
 "state": "cooling",
-"weighted": 23.0
+"weighted": 19.0
 }
 },
 "OUT": {
@@ -41089,13 +41163,13 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 160,
-"score": 8.66,
+"raw": 143,
+"score": 6.31,
 "short_ratio": 0.4836,
 "state": "cooling",
-"ts_bull": 68.4,
-"ts_comments": 2,
-"weighted": 160.0
+"ts_bull": 65.9,
+"ts_comments": 6,
+"weighted": 143.0
 }
 },
 "QQQ.X": {},
@@ -42835,16 +42909,16 @@
 "weighted": 26.0
 },
 "2026-12-17": {
-"attention": 60.46,
 "authors": 0,
 "cramer": "buy",
-"pageviews": 590,
-"pct_bull": 23.0,
-"raw": 24,
-"score": 10.52,
+"pct_bull": 0.0,
+"raw": 13,
+"score": 3.59,
 "short_ratio": 0.6964,
 "state": "cooling",
-"weighted": 24.0
+"ts_bull": 47.4,
+"ts_comments": 1,
+"weighted": 13.0
 }
 },
 "RMD": {
@@ -45935,13 +46009,13 @@
 "authors": 0,
 "cramer": "mild_buy",
 "pct_bull": 0.0,
-"raw": 27,
-"score": 4.73,
+"raw": 29,
+"score": 5.61,
 "short_ratio": 0.3609,
 "state": "cooling",
 "ts_bull": 50.0,
 "ts_comments": 1,
-"weighted": 27.0
+"weighted": 29.0
 }
 },
 "SNOW": {
@@ -46265,13 +46339,17 @@
 "2026-12-17": {
 "attention": 49.12,
 "authors": 0,
+"options_source": "occ",
+"options_volume_date": "2026-12-16",
 "pageviews": 101,
+"pc_ratio": 0.399,
 "pct_bull": 22.0,
-"raw": 15,
-"score": 10.11,
+"raw": 20,
+"score": 14.5,
 "short_ratio": 0.5053,
-"state": "cooling",
-"weighted": 15.0
+"state": "sustained",
+"uoa": false,
+"weighted": 20.0
 }
 },
 "SOFI": {
@@ -47216,11 +47294,13 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 36,
-"score": 8.41,
+"raw": 40,
+"score": 9.15,
 "short_ratio": 0.5323,
 "state": "cooling",
-"weighted": 36.0
+"ts_bull": 56.5,
+"ts_comments": 3,
+"weighted": 40.0
 }
 },
 "SOXS": {
@@ -48757,11 +48837,11 @@
 "authors": 0,
 "cramer": "strong_buy",
 "pct_bull": 0.0,
-"raw": 28,
-"score": 1.12,
+"raw": 13,
+"score": -2.53,
 "short_ratio": 0.6795,
 "state": "cooling",
-"weighted": 28.0
+"weighted": 13.0
 }
 },
 "SPMO": {
@@ -49806,14 +49886,14 @@
 "attention": null,
 "authors": 0,
 "pageviews": null,
-"pct_bull": 24.0,
-"raw": 362,
-"score": 7.4,
+"pct_bull": 33.0,
+"raw": 379,
+"score": 8.78,
 "short_ratio": 0.4618,
 "state": "cooling",
-"ts_bull": 56.0,
-"ts_comments": 9,
-"weighted": 362.0
+"ts_bull": 53.6,
+"ts_comments": 24,
+"weighted": 379.0
 }
 },
 "SPY.X": {
@@ -49912,6 +49992,15 @@
 "raw": 10,
 "score": -5.8,
 "short_ratio": 0.4796,
+"state": "cooling",
+"weighted": 10.0
+},
+"2026-12-17": {
+"authors": 0,
+"pct_bull": 0.0,
+"raw": 10,
+"score": -10.1,
+"short_ratio": 0.3128,
 "state": "cooling",
 "weighted": 10.0
 }
@@ -54772,11 +54861,11 @@
 "2026-12-17": {
 "authors": 0,
 "pct_bull": 0.0,
-"raw": 26,
-"score": -0.1,
+"raw": 24,
+"score": -0.79,
 "short_ratio": 0.4643,
 "state": "cooling",
-"weighted": 26.0
+"weighted": 24.0
 }
 },
 "VRT": {
@@ -56760,6 +56849,21 @@
 "short_ratio": 0.3964,
 "state": "new",
 "weighted": 36.0
+},
+"2026-12-17": {
+"attention": 40.01,
+"authors": 0,
+"options_source": "occ",
+"options_volume_date": "2026-12-16",
+"pageviews": 47,
+"pc_ratio": 0.179,
+"pct_bull": 20.0,
+"raw": 10,
+"score": 54.91,
+"short_ratio": 0.5363,
+"state": "new",
+"uoa": false,
+"weighted": 10.0
 }
 },
 "WTI": {
@@ -57703,13 +57807,15 @@
 "weighted": 23.0
 },
 "2026-12-17": {
+"attention": 51.51,
 "authors": 0,
-"pct_bull": 0.0,
-"raw": 17,
-"score": 4.46,
+"pageviews": 73,
+"pct_bull": 45.0,
+"raw": 22,
+"score": 9.94,
 "short_ratio": 0.6748,
-"state": "cooling",
-"weighted": 17.0
+"state": "sustained",
+"weighted": 22.0
 }
 },
 "YOU.X": {
